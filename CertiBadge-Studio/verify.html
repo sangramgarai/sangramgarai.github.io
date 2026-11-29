@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CertiBadge Verify — Offline Authority QR Scanner</title>
+
+  <!-- FOSS jsQR decoder for cross-browser & iOS Safari camera scanning -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --valid-bg: #f0fdf4;
+      --valid-border: #22c55e;
+      --valid-text: #14532d;
+      --invalid-bg: #fef2f2;
+      --invalid-border: #ef4444;
+      --invalid-text: #991b1b;
+      --radius: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 2px;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--primary), #4f46e5);
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .header h1 { margin: 0; font-size: 17px; line-height: 1.2; }
+    .header p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .field-row { display: flex; gap: 8px; }
+
+    input[type="password"], input[type="text"], textarea {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      background: #fff;
+    }
+
+    textarea {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: #fff; border-color: var(--border-strong); color: var(--text); }
+    .btn-outline:hover { background: var(--subtle); }
+    .btn-danger { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+    .btn-sm { padding: 8px 10px; font-size: 12.5px; }
+
+    .scanner-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #0f172a;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .scanner-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .scan-frame {
+      position: absolute;
+      inset: 16%;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 12px;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.42);
+      pointer-events: none;
+    }
+
+    .scan-status {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.8);
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .result-card {
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border: 2px solid transparent;
+    }
+
+    .result-card.valid { background: var(--valid-bg); border-color: var(--valid-border); color: var(--valid-text); }
+    .result-card.invalid { background: var(--invalid-bg); border-color: var(--invalid-border); color: var(--invalid-text); }
+
+    .result-badge { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .meta-strip { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12.5px; }
+
+    .fields-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      color: var(--text);
+    }
+
+    .fields-table th, .fields-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      font-size: 13px;
+      word-break: break-word;
+    }
+
+    .fields-table th { background: var(--subtle); width: 38%; color: var(--muted); font-weight: 600; }
+
+    .warn-banner {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand-mark">CB</div>
+      <div>
+        <h1>CertiBadge Verify</h1>
+        <p>Offline Authority QR Validator (HMAC-SHA256)</p>
+      </div>
+    </header>
+
+    <div id="httpsWarning" class="warn-banner hidden">
+      <strong>HTTPS Required:</strong> Mobile camera access and Web Crypto verification require opening this page over <strong>HTTPS</strong> or <code>localhost</code>.
+    </div>
+
+    <section class="card">
+      <h2>1. Authority Secret Key</h2>
+      <div class="field-row">
+        <input type="password" id="secretInput" placeholder="Enter your Authority Secret Key" autocomplete="off" />
+        <button id="btnToggleSecret" class="btn btn-outline btn-sm" type="button">Show</button>
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="chkRememberSecret" checked />
+        <span>Remember secret on this device (stored locally in browser)</span>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>2. Scan Certificate QR</h2>
+      <div class="btn-row">
+        <button id="btnStartScan" class="btn btn-primary" type="button">Open Camera</button>
+        <label class="btn btn-outline">
+          Scan Photo
+          <input type="file" id="qrImageInput" accept="image/*" capture="environment" hidden />
+        </label>
+      </div>
+
+      <div id="scannerContainer" class="scanner-box hidden">
+        <video id="cameraVideo" playsinline autoplay muted></video>
+        <div class="scan-frame"></div>
+        <div id="scanStatus" class="scan-status">Point camera at QR code...</div>
+      </div>
+
+      <button id="btnStopScan" class="btn btn-danger btn-sm hidden" type="button">Stop Camera</button>
+
+      <details>
+        <summary style="font-size:12.5px; color:var(--muted); cursor:pointer;">Or paste CB1 token manually</summary>
+        <div style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">
+          <textarea id="manualTokenInput" rows="3" placeholder="Paste CB1.xxx.yyy token here..."></textarea>
+          <button id="btnVerifyManual" class="btn btn-outline btn-sm" type="button">Verify Pasted Token</button>
+        </div>
+      </details>
+    </section>
+
+    <section id="resultCard" class="result-card hidden"></section>
+  </main>
+
+  <canvas id="decodeCanvas" class="hidden"></canvas>
+
+  <script>
+    const SECRET_STORAGE_KEY = 'certibadge_verify_secret_v1';
+
+    const el = {
+      httpsWarning: document.getElementById('httpsWarning'),
+      secretInput: document.getElementById('secretInput'),
+      btnToggleSecret: document.getElementById('btnToggleSecret'),
+      chkRememberSecret: document.getElementById('chkRememberSecret'),
+      btnStartScan: document.getElementById('btnStartScan'),
+      btnStopScan: document.getElementById('btnStopScan'),
+      qrImageInput: document.getElementById('qrImageInput'),
+      scannerContainer: document.getElementById('scannerContainer'),
+      video: document.getElementById('cameraVideo'),
+      scanStatus: document.getElementById('scanStatus'),
+      manualTokenInput: document.getElementById('manualTokenInput'),
+      btnVerifyManual: document.getElementById('btnVerifyManual'),
+      resultCard: document.getElementById('resultCard'),
+      decodeCanvas: document.getElementById('decodeCanvas'),
+    };
+
+    const decodeCtx = el.decodeCanvas.getContext('2d', { willReadFrequently: true });
+    let mediaStream = null;
+    let rafId = null;
+
+    function toBase64Url(bytes) {
+      let binary = '';
+      bytes.forEach((b) => (binary += String.fromCharCode(b)));
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function fromBase64Url(str) {
+      const padded = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+      const binary = atob(padded);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes;
+    }
+
+    async function computeHmacSignature(secret, message) {
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        'raw',
+        enc.encode(secret),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign']
+      );
+      const sigBuffer = await crypto.subtle.sign('HMAC', key, enc.encode(message));
+      return toBase64Url(new Uint8Array(sigBuffer).slice(0, 16));
+    }
+
+    async function verifyCertificateToken(tokenString, secret) {
+      const raw = String(tokenString || '').trim();
+      const parts = raw.split('.');
+      if (parts.length !== 3 || parts[0] !== 'CB1') {
+        return { valid: false, reason: 'Unrecognized QR format. Expected a CertiBadge CB1 token.' };
+      }
+      if (!secret) {
+        return { valid: false, reason: 'Enter your Authority Secret Key above first.' };
+      }
+
+      const [version, payloadB64, providedSig] = parts;
+      const expectedSig = await computeHmacSignature(secret, `${version}.${payloadB64}`);
+
+      if (providedSig !== expectedSig) {
+        return {
+          valid: false,
+          reason: 'Signature mismatch — certificate is tampered with or signed with a different Secret Key.',
+        };
+      }
+
+      try {
+        const jsonStr = new TextDecoder().decode(fromBase64Url(payloadB64));
+        const payload = JSON.parse(jsonStr);
+        return {
+          valid: true,
+          serial: payload.s || '—',
+          fields: payload.d || {},
+          issuedAt: payload.i ? new Date(payload.i * 1000).toLocaleString() : '—',
+        };
+      } catch {
+        return { valid: false, reason: 'Signature matched, but payload JSON is corrupted.' };
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function runVerification(token) {
+      const secret = el.secretInput.value;
+      saveSecretPreference();
+
+      const res = await verifyCertificateToken(token, secret);
+      el.resultCard.classList.remove('hidden', 'valid', 'invalid');
+
+      if (res.valid) {
+        el.resultCard.classList.add('valid');
+        const rowsHtml = Object.entries(res.fields)
+          .map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`)
+          .join('');
+
+        el.resultCard.innerHTML = `
+          <div class="result-badge">&#10004; AUTHENTIC CERTIFICATE</div>
+          <div class="meta-strip">
+            <span><strong>Serial:</strong> <code>${escapeHtml(res.serial)}</code></span>
+            <span><strong>Issued:</strong> ${escapeHtml(res.issuedAt)}</span>
+          </div>
+          ${rowsHtml ? `<table class="fields-table"><tbody>${rowsHtml}</tbody></table>` : ''}
+          <button id="btnScanNext" class="btn btn-primary btn-sm" type="button">Scan Next Certificate</button>
+        `;
+      } else {
+        el.resultCard.classList.add('invalid');
+        el.resultCard.innerHTML = `
+          <div class="result-badge">&#10008; INVALID / TAMPERED</div>
+          <div style="font-size:13px; line-height:1.45;">${escapeHtml(res.reason)}</div>
+          <button id="btnScanNext" class="btn btn-outline btn-sm" type="button">Try Scanning Again</button>
+        `;
+      }
+
+      document.getElementById('btnScanNext')?.addEventListener('click', () => {
+        el.resultCard.classList.add('hidden');
+        startCamera();
+      });
+
+      el.resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    async function startCamera() {
+      stopCamera();
+      if (!navigator.mediaDevices?.getUserMedia) {
+        alert('Camera API not available in this browser. Use "Scan Photo" instead.');
+        return;
+      }
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false,
+        });
+        el.video.srcObject = mediaStream;
+        await el.video.play();
+
+        el.scannerContainer.classList.remove('hidden');
+        el.btnStopScan.classList.remove('hidden');
+        el.scanStatus.textContent = 'Point camera at QR code...';
+        scanLoop();
+      } catch (err) {
+        alert(`Could not open camera: ${err.message}. You can still use "Scan Photo".`);
+      }
+    }
+
+    function stopCamera() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (mediaStream) {
+        mediaStream.getTracks().forEach((t) => t.stop());
+        mediaStream = null;
+      }
+      el.video.srcObject = null;
+      el.scannerContainer.classList.add('hidden');
+      el.btnStopScan.classList.add('hidden');
+    }
+
+    function scanLoop() {
+      if (!mediaStream) return;
+      if (el.video.readyState === el.video.HAVE_ENOUGH_DATA && window.jsQR) {
+        const w = el.video.videoWidth;
+        const h = el.video.videoHeight;
+        if (w && h) {
+          el.decodeCanvas.width = w;
+          el.decodeCanvas.height = h;
+          decodeCtx.drawImage(el.video, 0, 0, w, h);
+          const imageData = decodeCtx.getImageData(0, 0, w, h);
+          const code = window.jsQR(imageData.data, w, h, { inversionAttempts: 'dontInvert' });
+
+          if (code && code.data) {
+            if (navigator.vibrate) navigator.vibrate(80);
+            stopCamera();
+            el.manualTokenInput.value = code.data;
+            runVerification(code.data);
+            return;
+          }
+        }
+      }
+      rafId = requestAnimationFrame(scanLoop);
+    }
+
+    function decodeImageFile(file) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1200;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+
+        el.decodeCanvas.width = w;
+        el.decodeCanvas.height = h;
+        decodeCtx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+
+        const imageData = decodeCtx.getImageData(0, 0, w, h);
+        const code = window.jsQR(imageData.data, w, h, { inversionAttempts: 'attemptBoth' });
+        if (code && code.data) {
+          el.manualTokenInput.value = code.data;
+          runVerification(code.data);
+        } else {
+          el.resultCard.classList.remove('hidden', 'valid');
+          el.resultCard.classList.add('invalid');
+          el.resultCard.innerHTML = `
+            <div class="result-badge">&#10008; NO QR FOUND</div>
+            <div style="font-size:13px;">Could not detect a QR code in that image. Try moving closer with better lighting.</div>
+          `;
+        }
+      };
+      img.onerror = () => URL.revokeObjectURL(url);
+      img.src = url;
+    }
+
+    function saveSecretPreference() {
+      if (el.chkRememberSecret.checked && el.secretInput.value) {
+        localStorage.setItem(SECRET_STORAGE_KEY, el.secretInput.value);
+      } else {
+        localStorage.removeItem(SECRET_STORAGE_KEY);
+      }
+    }
+
+    function init() {
+      if (!window.isSecureContext) {
+        el.httpsWarning.classList.remove('hidden');
+      }
+
+      const savedSecret = localStorage.getItem(SECRET_STORAGE_KEY);
+      if (savedSecret) {
+        el.secretInput.value = savedSecret;
+      }
+
+      el.btnToggleSecret.addEventListener('click', () => {
+        const isPwd = el.secretInput.type === 'password';
+        el.secretInput.type = isPwd ? 'text' : 'password';
+        el.btnToggleSecret.textContent = isPwd ? 'Hide' : 'Show';
+      });
+
+      el.chkRememberSecret.addEventListener('change', saveSecretPreference);
+      el.secretInput.addEventListener('change', saveSecretPreference);
+
+      el.btnStartScan.addEventListener('click', startCamera);
+      el.btnStopScan.addEventListener('click', stopCamera);
+
+      el.qrImageInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) decodeImageFile(file);
+        e.target.value = '';
+      });
+
+      el.btnVerifyManual.addEventListener('click', () => {
+        runVerification(el.manualTokenInput.value);
+      });
+
+      window.addEventListener('pagehide', stopCamera);
+    }
+
+    init();
+  </script>
+</body>
+</html>

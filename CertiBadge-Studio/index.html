@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CertiBadge Studio — Bulk Certificate &amp; Event ID Badge Generator</title>
+
+  <!-- Google Fonts (10 Studio Fonts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Dancing+Script:wght@500;700&family=Great+Vibes&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:ital,wght@0,400;0,600;0,700;1,400&family=Oswald:wght@400;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Poppins:ital,wght@0,400;0,600;0,700;1,400&family=Roboto+Slab:wght@400;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- FOSS Libraries via CDN -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.5.2/qrcode.min.js"></script>
+</head>
+<body>
+  <!-- Top Studio Header -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">CB</span>
+      <div>
+        <h1>CertiBadge Studio</h1>
+        <span class="brand-sub">100% Local-First Bulk Certificate &amp; ID Badge Generator</span>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="preset-picker">
+        <label for="docTypeSelect">Type</label>
+        <select id="docTypeSelect">
+          <option value="certificate">Certificate</option>
+          <option value="badge">Event ID Badge</option>
+        </select>
+
+        <label for="presetSelect">Size</label>
+        <select id="presetSelect"></select>
+        <button id="btnCustomSize" class="btn btn-ghost btn-sm" title="Set custom dimensions">Custom</button>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btnOverflowBadge" class="overflow-badge hidden" title="Jump to next overflow warning">
+        <span class="dot"></span>
+        <span id="overflowCountText">0 Overflow Warnings</span>
+        <span class="badge-cta">Next &rarr;</span>
+      </button>
+
+      <button id="btnOpenVerify" class="btn btn-outline btn-sm" title="Verify a scanned certificate QR">
+        Verify QR
+      </button>
+
+      <button id="btnEventPass" class="btn btn-outline btn-sm" title="Unlock unlimited exports">
+        <span id="passStatusLabel">Free (10 rows)</span>
+      </button>
+
+      <div class="export-group">
+        <button id="btnExportPdf" class="btn btn-primary btn-sm">Export A4 PDF</button>
+        <button id="btnExportZip" class="btn btn-secondary btn-sm">Export PNG ZIP</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left Toolbar -->
+    <aside class="left-toolbar">
+      <div class="tool-section">
+        <h3>1. Base Design</h3>
+        <label class="btn btn-outline btn-block file-btn">
+          Upload Background
+          <input type="file" id="bgFileInput" accept="image/png,image/jpeg,image/webp" hidden />
+        </label>
+        <div class="tool-row">
+          <button id="btnToggleBgLock" class="btn btn-ghost btn-xs" disabled>Unlock BG</button>
+          <button id="btnRemoveBg" class="btn btn-ghost btn-xs danger-text" disabled>Remove BG</button>
+        </div>
+        <div class="color-row">
+          <label for="canvasBgColor">Canvas Fill</label>
+          <input type="color" id="canvasBgColor" value="#ffffff" />
+        </div>
+      </div>
+
+      <div class="tool-section">
+        <h3>2. Static Elements</h3>
+        <div class="tool-grid">
+          <button id="btnAddStaticText" class="tool-btn">Text Block</button>
+          <button id="btnAddRect" class="tool-btn">Rectangle</button>
+          <button id="btnAddCircle" class="tool-btn">Circle</button>
+          <button id="btnAddLine" class="tool-btn">Line</button>
+          <button id="btnAddDoubleBorder" class="tool-btn">Double Border</button>
+          <label class="tool-btn file-btn">
+            Logo / Sign
+            <input type="file" id="staticImgInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden />
+          </label>
+        </div>
+      </div>
+
+      <div class="tool-section">
+        <h3>3. Dynamic Fields</h3>
+        <div class="dynamic-input-row">
+          <input type="text" id="newFieldInput" placeholder="e.g. Name, Role, ID" maxlength="40" />
+          <button id="btnAddDynamicText" class="btn btn-primary btn-sm">+ {{Field}}</button>
+        </div>
+        <button id="btnAddPhotoPlaceholder" class="btn btn-outline btn-block btn-sm">
+          + {{Photo}} Headshot Mask
+        </button>
+        <button id="btnAddQrPlaceholder" class="btn btn-outline btn-block btn-sm" style="margin-top:6px;">
+          + {{QR}} Verification + Serial
+        </button>
+        <p class="hint-text">Every dynamic field auto-syncs as a column in the Data Table below.</p>
+      </div>
+
+      <div class="tool-section">
+        <h3>4. Layer &amp; History</h3>
+        <div class="tool-grid">
+          <button id="btnUndo" class="tool-btn" title="Undo (Ctrl+Z)">Undo</button>
+          <button id="btnRedo" class="tool-btn" title="Redo (Ctrl+Y)">Redo</button>
+          <button id="btnBringForward" class="tool-btn">Forward</button>
+          <button id="btnSendBackward" class="tool-btn">Backward</button>
+          <button id="btnCenterH" class="tool-btn">Center H</button>
+          <button id="btnCenterV" class="tool-btn">Center V</button>
+          <button id="btnLockObj" class="tool-btn">Lock / Unlock</button>
+          <button id="btnDeleteObj" class="tool-btn danger-text">Delete</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Canvas Viewport -->
+    <main class="canvas-stage">
+      <div class="canvas-toolbar">
+        <div class="preview-controls">
+          <button id="btnPrevRow" class="btn btn-ghost btn-xs" title="Previous row">&larr; Prev</button>
+          <span id="previewRowIndicator" class="row-pill">Design Mode (Placeholders)</span>
+          <button id="btnNextRow" class="btn btn-ghost btn-xs" title="Next row">Next &rarr;</button>
+          <button id="btnDesignMode" class="btn btn-ghost btn-xs" title="Show raw {{Placeholders}}">Show Tags</button>
+          <button id="btnJumpLongest" class="btn btn-ghost btn-xs" title="Preview row with longest text">Jump to Longest</button>
+        </div>
+        <div class="zoom-controls">
+          <span id="canvasDimLabel" class="dim-label">297 × 210 mm</span>
+          <button id="btnZoomOut" class="btn btn-ghost btn-xs">−</button>
+          <span id="zoomLabel" class="zoom-pill">100%</span>
+          <button id="btnZoomIn" class="btn btn-ghost btn-xs">+</button>
+          <button id="btnZoomFit" class="btn btn-ghost btn-xs">Fit</button>
+        </div>
+      </div>
+
+      <div class="canvas-scroll" id="canvasScroll">
+        <div class="canvas-wrapper" id="canvasWrapper">
+          <canvas id="studioCanvas"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Properties Panel -->
+    <aside class="right-panel">
+      <div class="panel-header">
+        <h3>Properties</h3>
+        <span id="selectedObjBadge" class="obj-badge">None</span>
+      </div>
+
+      <div id="noSelectionState" class="empty-props">
+        <p>Select any element on the canvas to style it, adjust dynamic field capacity, or configure photo masks &amp; QR codes.</p>
+      </div>
+
+      <div id="propsForm" class="props-form hidden">
+        <!-- Dynamic Field Info & Live Capacity -->
+        <div id="dynamicFieldProps" class="prop-group hidden">
+          <label>Field Name</label>
+          <div class="inline-field">
+            <input type="text" id="propFieldName" />
+            <button id="btnRenameField" class="btn btn-outline btn-xs">Rename</button>
+          </div>
+          <div id="capacityIndicator" class="capacity-box">
+            <strong>Capacity:</strong> <span id="capacityText">—</span>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="propAutoShrink" />
+            <span>Auto-Shrink to Fit Box</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="propMultiline" />
+            <span>Allow Multi-Line Wrapping</span>
+          </label>
+          <div id="maxLinesRow" class="prop-row hidden">
+            <label for="propMaxLines">Max Lines</label>
+            <input type="number" id="propMaxLines" min="1" max="10" value="2" />
+          </div>
+        </div>
+
+        <!-- Photo Mask Props -->
+        <div id="photoProps" class="prop-group hidden">
+          <label for="propPhotoShape">Headshot Mask Shape</label>
+          <select id="propPhotoShape">
+            <option value="circle">Circle</option>
+            <option value="rounded">Rounded Rectangle</option>
+            <option value="square">Rectangle</option>
+          </select>
+          <div class="prop-row" id="photoRadiusRow">
+            <label for="propPhotoRadius">Corner Radius</label>
+            <input type="number" id="propPhotoRadius" min="0" max="100" value="16" />
+          </div>
+        </div>
+
+        <!-- Verification QR & Serial Props -->
+        <div id="qrProps" class="prop-group hidden">
+          <label for="propQrSecret">Authority Secret Key (HMAC-SHA256)</label>
+          <input type="password" id="propQrSecret" placeholder="Keep private — used to sign &amp; verify" />
+          <div class="prop-grid-2">
+            <div>
+              <label for="propQrPrefix">Serial Prefix</label>
+              <input type="text" id="propQrPrefix" value="CB-2026" maxlength="16" />
+            </div>
+            <div>
+              <label for="propQrColor">QR Color</label>
+              <input type="color" id="propQrColor" value="#0f172a" />
+            </div>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="propQrShowSerial" checked />
+            <span>Show Serial Number Below QR</span>
+          </label>
+          <p class="hint-text">Signs all row fields + serial into a tamper-proof token. Save your Secret Key safely.</p>
+        </div>
+
+        <!-- Text Styling -->
+        <div id="textProps" class="prop-group hidden">
+          <label for="propFontFamily">Font Family</label>
+          <select id="propFontFamily">
+            <option value="Inter">Inter</option>
+            <option value="Montserrat">Montserrat</option>
+            <option value="Poppins">Poppins</option>
+            <option value="Playfair Display">Playfair Display</option>
+            <option value="Cinzel">Cinzel</option>
+            <option value="Great Vibes">Great Vibes</option>
+            <option value="Lora">Lora</option>
+            <option value="Oswald">Oswald</option>
+            <option value="Roboto Slab">Roboto Slab</option>
+            <option value="Dancing Script">Dancing Script</option>
+          </select>
+
+          <div class="prop-grid-2">
+            <div>
+              <label for="propFontSize">Font Size</label>
+              <input type="number" id="propFontSize" min="6" max="240" value="32" />
+            </div>
+            <div>
+              <label for="propFillColor">Text Color</label>
+              <input type="color" id="propFillColor" value="#1e293b" />
+            </div>
+          </div>
+
+          <div class="style-toggles">
+            <button id="btnBold" class="toggle-btn" title="Bold"><strong>B</strong></button>
+            <button id="btnItalic" class="toggle-btn" title="Italic"><em>I</em></button>
+            <button id="btnAlignLeft" class="toggle-btn" title="Align Left">Left</button>
+            <button id="btnAlignCenter" class="toggle-btn" title="Align Center">Center</button>
+            <button id="btnAlignRight" class="toggle-btn" title="Align Right">Right</button>
+          </div>
+        </div>
+
+        <!-- Shape / Stroke Styling -->
+        <div id="shapeProps" class="prop-group hidden">
+          <div class="prop-grid-2">
+            <div>
+              <label for="propShapeFill">Fill Color</label>
+              <input type="color" id="propShapeFill" value="#e2e8f0" />
+            </div>
+            <div>
+              <label for="propStrokeColor">Stroke Color</label>
+              <input type="color" id="propStrokeColor" value="#0f172a" />
+            </div>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="propTransparentFill" />
+            <span>Transparent Fill</span>
+          </label>
+          <div class="prop-grid-2">
+            <div>
+              <label for="propStrokeWidth">Stroke Width</label>
+              <input type="number" id="propStrokeWidth" min="0" max="40" value="2" />
+            </div>
+            <div>
+              <label for="propOpacity">Opacity (%)</label>
+              <input type="number" id="propOpacity" min="5" max="100" value="100" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Geometry -->
+        <div class="prop-group">
+          <div class="prop-grid-2">
+            <div>
+              <label for="propWidth">Width (px)</label>
+              <input type="number" id="propWidth" min="10" max="4000" />
+            </div>
+            <div>
+              <label for="propHeight">Height (px)</label>
+              <input type="number" id="propHeight" min="10" max="4000" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export Settings Quick Box -->
+      <div class="export-settings-box">
+        <h4>Export Options</h4>
+        <div class="prop-row">
+          <label for="exportFilenameCol">PNG Filename Column</label>
+          <select id="exportFilenameCol"></select>
+        </div>
+        <div class="prop-row">
+          <label for="exportResolution">Export Quality</label>
+          <select id="exportResolution">
+            <option value="2">High (2x / ~200 DPI)</option>
+            <option value="3" selected>Print (3x / ~300 DPI)</option>
+          </select>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="exportCropMarks" checked />
+          <span>Include PDF Corner Crop Marks</span>
+        </label>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Collapsible Bottom Interactive Data Table -->
+  <section class="data-dock" id="dataDock">
+    <div class="dock-header">
+      <div class="dock-title-group">
+        <button id="btnToggleDock" class="btn btn-ghost btn-xs" title="Collapse / Expand Data Table">&#9662;</button>
+        <h3>Interactive Data Table</h3>
+        <span id="rowCountBadge" class="count-pill">0 rows</span>
+        <span class="paste-hint">Tip: Click any cell and paste directly from Excel or Google Sheets (Ctrl+V)</span>
+      </div>
+
+      <div class="dock-actions">
+        <button id="btnAddRow" class="btn btn-outline btn-xs">+ Add Row</button>
+        <button id="btnAddColumn" class="btn btn-outline btn-xs">+ Add Column</button>
+        <label id="photoBatchWrapper" class="btn btn-outline btn-xs file-btn hidden">
+          Upload Photos (<span id="photoCountSpan">0</span>)
+          <input type="file" id="batchPhotoInput" accept="image/*" multiple hidden />
+        </label>
+        <span class="divider"></span>
+        <button id="btnDownloadXlsx" class="btn btn-ghost btn-xs">Download .xlsx</button>
+        <button id="btnDownloadCsv" class="btn btn-ghost btn-xs">Download .csv</button>
+        <label class="btn btn-primary btn-xs file-btn">
+          Upload Excel / CSV
+          <input type="file" id="spreadsheetUploadInput" accept=".xlsx,.xls,.csv" hidden />
+        </label>
+      </div>
+    </div>
+
+    <div class="dock-body" id="dockBody">
+      <div id="emptyTableState" class="empty-table">
+        <p>Add a dynamic field like <code>{{Name}}</code> on the canvas (or click <strong>+ Add Column</strong>) to start entering or pasting records.</p>
+      </div>
+      <div class="table-scroll" id="tableScroll">
+        <table class="data-table" id="dataTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal: Custom Canvas Dimensions -->
+  <div id="modalCustomSize" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>Custom Document Dimensions</h3>
+      <div class="modal-grid">
+        <div>
+          <label for="customWidth">Width</label>
+          <input type="number" id="customWidth" min="20" max="3000" value="210" />
+        </div>
+        <div>
+          <label for="customHeight">Height</label>
+          <input type="number" id="customHeight" min="20" max="3000" value="148" />
+        </div>
+        <div>
+          <label for="customUnit">Unit</label>
+          <select id="customUnit">
+            <option value="mm">Millimeters (mm)</option>
+            <option value="px">Pixels (px)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close-modal="modalCustomSize">Cancel</button>
+        <button id="btnApplyCustomSize" class="btn btn-primary">Apply Size</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Column -->
+  <div id="modalAddColumn" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>Add New Column &amp; Canvas Placeholder</h3>
+      <p class="modal-desc">Creates a new table column and places a matching <code>{{Field}}</code> box on the canvas.</p>
+      <label for="modalColumnName">Column / Field Name</label>
+      <input type="text" id="modalColumnName" placeholder="e.g. Department, Award, Date" maxlength="40" />
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close-modal="modalAddColumn">Cancel</button>
+        <button id="btnConfirmAddColumn" class="btn btn-primary">Add Column</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Column Mapping (after CSV/Excel upload) -->
+  <div id="modalColumnMap" class="modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <h3>Map Uploaded Spreadsheet Columns</h3>
+      <p class="modal-desc" id="mapSummaryText">Match each canvas placeholder to a column from your file.</p>
+      <div id="columnMapList" class="map-list"></div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="chkImportUnmappedCols" />
+        <span>Also create new placeholders for unmapped spreadsheet columns</span>
+      </label>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close-modal="modalColumnMap">Cancel</button>
+        <button id="btnApplyColumnMap" class="btn btn-primary">Load Rows into Table</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Overflow Warning Before Export -->
+  <div id="modalOverflowWarn" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 class="danger-text">Overflow Warnings Detected</h3>
+      <p class="modal-desc" id="overflowModalDesc">
+        Some cells exceed their placeholder box width and may clip or wrap unexpectedly in the exported files.
+      </p>
+      <div class="modal-actions-stack">
+        <button id="btnEnableAutoShrinkExport" class="btn btn-primary">Enable Auto-Shrink on All &amp; Export</button>
+        <button id="btnContinueExportAnyway" class="btn btn-outline">Export Anyway</button>
+        <button class="btn btn-ghost" data-close-modal="modalOverflowWarn">Cancel &amp; Fix Manually</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Monetization / Event Pass Gate -->
+  <div id="modalEventPass" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>Unlock Unlimited Export (&#8377;199 Event Pass)</h3>
+      <p class="modal-desc" id="passModalDesc">
+        CertiBadge Studio is 100% free for up to 10 records with zero watermarks. Enter your Event Pass key to unlock unlimited batch exports in this browser.
+      </p>
+      <div class="pass-input-row">
+        <input type="text" id="eventPassInput" placeholder="Enter Pass Key (Demo: EVENT-PRO-TEST)" />
+        <button id="btnVerifyPass" class="btn btn-primary">Activate</button>
+      </div>
+      <p id="passFeedback" class="pass-feedback"></p>
+      <div class="modal-actions">
+        <button id="btnExportFirst10" class="btn btn-outline hidden">Export First 10 Free</button>
+        <button class="btn btn-ghost" data-close-modal="modalEventPass">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Export Progress -->
+  <div id="modalProgress" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 id="progressTitle">Exporting Batch...</h3>
+      <p class="modal-desc" id="progressStatus">Preparing canvas...</p>
+      <div class="progress-track">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="progress-meta">
+        <span id="progressCounter">0 / 0</span>
+        <button id="btnCancelExport" class="btn btn-ghost btn-xs danger-text">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Authority QR Verification -->
+  <div id="modalVerifyQr" class="modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <h3>Verify Certificate / Badge QR</h3>
+      <p class="modal-desc">
+        Stateless cryptographic check (no database required). Enter your Authority Secret Key and paste the scanned QR token.
+      </p>
+
+      <label for="verifySecretInput">Authority Secret Key</label>
+      <input type="password" id="verifySecretInput" placeholder="Enter the exact secret used during export" />
+
+      <label for="verifyTokenInput">Scanned QR Token (<code>CB1.xxx.yyy</code>)</label>
+      <textarea id="verifyTokenInput" rows="3" placeholder="Scan QR with any phone/scanner and paste the text here..."></textarea>
+
+      <div id="verifyResultBox" class="verify-result hidden"></div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close-modal="modalVerifyQr">Close</button>
+        <button id="btnRunVerify" class="btn btn-primary">Verify Authenticity</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
