@@ -603,32 +603,6 @@ function updateSelectionBar() {
   if (clearBtn) clearBtn.disabled = false;
 }
 
-function pushUndo(item) {
-  item.undoStack.push({ edits: { ...item.edits }, deleted: new Set(item.deleted), trimStart: item.trimStart, trimEnd: item.trimEnd });
-  if (item.undoStack.length > 60) item.undoStack.shift();
-  item.redoStack = [];
-}
-
-function undoEdit() {
-  const item = getActiveItem(); if (!item || !item.undoStack.length) return;
-  item.redoStack.push({ edits: { ...item.edits }, deleted: new Set(item.deleted), trimStart: item.trimStart, trimEnd: item.trimEnd });
-  const snap = item.undoStack.pop();
-  item.edits = snap.edits; item.deleted = snap.deleted; item.trimStart = snap.trimStart; item.trimEnd = snap.trimEnd;
-  item.savedConsensus = getEffectiveConsensus(item).seq;
-  if (state.activeItemType === "sample") rebuildParentGroupIfSample(item.id);
-  runProAnalysesSilent(); renderViewer(); renderTable(); persistDB();
-}
-
-function redoEdit() {
-  const item = getActiveItem(); if (!item || !item.redoStack.length) return;
-  item.undoStack.push({ edits: { ...item.edits }, deleted: new Set(item.deleted), trimStart: item.trimStart, trimEnd: item.trimEnd });
-  const snap = item.redoStack.pop();
-  item.edits = snap.edits; item.deleted = snap.deleted; item.trimStart = snap.trimStart; item.trimEnd = snap.trimEnd;
-  item.savedConsensus = getEffectiveConsensus(item).seq;
-  if (state.activeItemType === "sample") rebuildParentGroupIfSample(item.id);
-  runProAnalysesSilent(); renderViewer(); renderTable(); persistDB();
-}
-
 function editConsensusAt(pos, char) {
   const item = getActiveItem(); if (!item) return;
   pushUndo(item); item.edits[pos] = char; item.deleted.delete(pos);
@@ -754,43 +728,120 @@ function trimToSelection(side) {
 
 function toggleAutoTrimSetting(enabled) { state.settings.autoTrim = enabled; saveSettings(); if (enabled && state.activeItemId) autoTrimCurrent(); }
 
+function captureMemberTrims(item) {
+  if (!item || !Array.isArray(item.memberIds)) return null;
+  const map = {};
+  for (const mid of item.memberIds) {
+    const s = state.samples[mid];
+    if (s) map[mid] = { trimStart: s.trimStart || 0, trimEnd: s.trimEnd !== undefined ? s.trimEnd : s.seq.length };
+  }
+  return map;
+}
+
+function restoreMemberTrims(item, map) {
+  if (!item || !map) return;
+  for (const [mid, b] of Object.entries(map)) {
+    const s = state.samples[mid];
+    if (s) { s.trimStart = b.trimStart; s.trimEnd = b.trimEnd; }
+  }
+  buildGroupAlignmentAndConsensus(item);
+}
+
+function pushUndo(item) {
+  item.undoStack.push({
+    edits: { ...item.edits },
+    deleted: new Set(item.deleted),
+    trimStart: item.trimStart,
+    trimEnd: item.trimEnd,
+    memberTrims: captureMemberTrims(item)
+  });
+  if (item.undoStack.length > 60) item.undoStack.shift();
+  item.redoStack = [];
+}
+
+function undoEdit() {
+  const item = getActiveItem(); if (!item || !item.undoStack.length) return;
+  item.redoStack.push({
+    edits: { ...item.edits }, deleted: new Set(item.deleted),
+    trimStart: item.trimStart, trimEnd: item.trimEnd,
+    memberTrims: captureMemberTrims(item)
+  });
+  const snap = item.undoStack.pop();
+  item.edits = snap.edits; item.deleted = snap.deleted;
+  item.trimStart = snap.trimStart; item.trimEnd = snap.trimEnd;
+  if (snap.memberTrims) restoreMemberTrims(item, snap.memberTrims);
+  item.savedConsensus = getEffectiveConsensus(item).seq;
+  if (state.activeItemType === "sample") rebuildParentGroupIfSample(item.id);
+  runProAnalysesSilent(); renderViewer(); renderTable(); persistDB();
+}
+
+function redoEdit() {
+  const item = getActiveItem(); if (!item || !item.redoStack.length) return;
+  item.undoStack.push({
+    edits: { ...item.edits }, deleted: new Set(item.deleted),
+    trimStart: item.trimStart, trimEnd: item.trimEnd,
+    memberTrims: captureMemberTrims(item)
+  });
+  const snap = item.redoStack.pop();
+  item.edits = snap.edits; item.deleted = snap.deleted;
+  item.trimStart = snap.trimStart; item.trimEnd = snap.trimEnd;
+  if (snap.memberTrims) restoreMemberTrims(item, snap.memberTrims);
+  item.savedConsensus = getEffectiveConsensus(item).seq;
+  if (state.activeItemType === "sample") rebuildParentGroupIfSample(item.id);
+  runProAnalysesSilent(); renderViewer(); renderTable(); persistDB();
+}
+
 function autoTrimCurrent() {
   const ctxData = getViewerContextData();
   if (!ctxData) return;
   const { item, isGrp, members } = ctxData;
-  const qThresh = state.settings.trimQ || 20, win = state.settings.trimWin || 10, minGood = state.settings.trimMinGood || 8;
+  const qThresh = state.settings.trimQ || 20;
+  const win = state.settings.trimWin || 10;
+  const minGood = state.settings.trimMinGood || 8;
 
-  // Auto-trim targeted individual chromatogram inside a contig
+  // Case 1: Group is open, but user targeted one specific chromatogram row (activeRow >= 1) -> trim ONLY that .ab1
   if (isGrp && state.viewer.activeRow >= 1) {
     const s = members[state.viewer.activeRow - 1]?.origSample;
     if (!s) return;
     const b = computeQualityTrimBounds(s.seq, s.pcon, qThresh, win, minGood);
     pushUndo(s);
-    s.trimStart = b.start; s.trimEnd = b.end;
+    s.trimStart = b.start;
+    s.trimEnd = b.end;
+    s.savedConsensus = getEffectiveConsensus(s).seq;
     buildGroupAlignmentAndConsensus(item);
     runProAnalysesSilent(); renderViewer(); renderTable(); persistDB();
-    toast(`Auto-trimmed ${s.name} (${b.start + 1}–${b.end}) & rebuilt contig`, "success");
+    toast(`Auto-trimmed ${s.name} (${b.start + 1}–${b.end}) & updated consensus`, "success");
     return;
   }
 
-  // Auto-trim single chromatogram in native 5'->3' coordinates
+  // Case 2: Individual .ab1 sequence is open (standalone or opened from inside a group) -> trim ONLY that .ab1
   if (!isGrp) {
     const b = computeQualityTrimBounds(item.seq, item.pcon, qThresh, win, minGood);
     pushUndo(item);
-    item.trimStart = b.start; item.trimEnd = b.end;
+    item.trimStart = b.start;
+    item.trimEnd = b.end;
     item.savedConsensus = getEffectiveConsensus(item).seq;
     rebuildParentGroupIfSample(item.id);
     runProAnalysesSilent(); renderViewer(); renderTable(); persistDB();
-    toast(`Auto-trimmed ${item.name} to ${b.start + 1}–${b.end}`, "success");
+    toast(`Auto-trimmed ${item.name} (${b.start + 1}–${b.end})`, "success");
     return;
   }
 
-  // Auto-trim contig consensus
-  const { start, end } = computeQualityTrimBounds(ctxData.baseSeq, ctxData.baseQ, qThresh, win, minGood);
-  pushUndo(item); item.trimStart = start; item.trimEnd = Math.max(start, end);
-  item.savedConsensus = getEffectiveConsensus(item).seq;
+  // Case 3: Group is open on Consensus row -> trim each individual .ab1 file in the group, then prepare consensus
+  pushUndo(item);
+  let trimmedCount = 0;
+  for (const mid of (item.memberIds || [])) {
+    const s = state.samples[mid];
+    if (!s) continue;
+    const b = computeQualityTrimBounds(s.seq, s.pcon, qThresh, win, minGood);
+    s.trimStart = b.start;
+    s.trimEnd = b.end;
+    s.savedConsensus = getEffectiveConsensus(s).seq;
+    trimmedCount++;
+  }
+  buildGroupAlignmentAndConsensus(item);
   runProAnalysesSilent(); renderViewer(); renderTable(); persistDB();
-  toast(`Auto-trimmed consensus to ${start + 1}–${end}`, "success");
+  toast(`Auto-trimmed ${trimmedCount} .ab1 file(s) & prepared consensus`, "success");
 }
 
 function resetActiveTrim() {

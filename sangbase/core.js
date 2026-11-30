@@ -858,13 +858,9 @@ function buildGroupAlignmentAndConsensus(group) {
   };
   group.baseConsensus = cons.join("");
   group.baseConsensusQ = consQ;
+// Individual member .ab1 files are already trimmed at both ends; keep full aligned contig span
   group.trimStart = 0;
   group.trimEnd = cons.length;
-
-  if (state.settings.autoTrim) {
-    const b = computeQualityTrimBounds(group.baseConsensus, group.baseConsensusQ, state.settings.trimQ || 20, state.settings.trimWin || 10, state.settings.trimMinGood || 8);
-    group.trimStart = b.start; group.trimEnd = b.end;
-  }
   group.savedConsensus = getEffectiveConsensus(group).seq;
 }
 
