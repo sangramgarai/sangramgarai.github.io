@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0f1115" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PhotoSort" />
+  <title>PhotoSort — Local Photo Segregator</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Floating Bar -->
+    <header id="top-bar" class="top-bar">
+      <div class="top-left">
+        <span class="app-brand">PhotoSort</span>
+        <span id="progress-badge" class="badge hidden">0 / 0</span>
+        <span id="filename-label" class="filename-label hidden"></span>
+      </div>
+      <div class="top-right">
+        <button id="btn-toggle-overlay" class="icon-btn hidden" title="Toggle Overlay Visibility" aria-label="Toggle Overlay">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+        </button>
+        <button id="btn-download-zip" class="pill-btn hidden" title="Download sorted folders as ZIP">
+          Download ZIP (<span id="zip-count">0</span>)
+        </button>
+        <button id="btn-change-folder" class="icon-btn hidden" title="Choose Source Folder" aria-label="Choose Source Folder">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </button>
+        <button id="btn-settings" class="icon-btn" title="Settings" aria-label="Open Settings">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Stage -->
+    <main id="stage" class="stage">
+      <!-- Launch / Empty / Done Screen -->
+      <section id="welcome-screen" class="center-card">
+        <div class="hero-icon" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="56" height="56" fill="none">
+            <rect x="6" y="10" width="52" height="44" rx="8" stroke="#60a5fa" stroke-width="3"></rect>
+            <circle cx="22" cy="24" r="5" fill="#60a5fa"></circle>
+            <path d="M10 46l14-14 10 10 8-8 12 12" stroke="#93c5fd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </div>
+        <h1 id="welcome-title">Sort Photos Locally</h1>
+        <p id="welcome-subtitle" class="muted">
+          100% browser-based. Photos never leave your device. Select a source folder to begin.
+        </p>
+        <div class="action-stack">
+          <button id="btn-pick-folder" class="primary-btn">Select Source Folder</button>
+          <button id="btn-pick-files" class="secondary-btn hidden">Select Multiple Photos (iOS / Fallback)</button>
+          <button id="btn-welcome-zip" class="secondary-btn hidden">Download Sorted Folders (ZIP)</button>
+        </div>
+        <p id="mode-indicator" class="mode-note"></p>
+        <!-- Hidden fallback file inputs -->
+        <input type="file" id="input-directory" webkitdirectory directory multiple hidden />
+        <input type="file" id="input-files" multiple accept="image/*,.heic,.heif" hidden />
+      </section>
+
+      <!-- Photo Viewer -->
+      <section id="viewer-screen" class="viewer-screen hidden">
+        <div id="photo-container" class="photo-container">
+          <img id="current-photo" class="current-photo" alt="Current photo to sort" draggable="false" />
+          <div id="photo-fallback" class="photo-fallback hidden">
+            <p class="fallback-title">Preview unavailable in this browser</p>
+            <p id="fallback-filename" class="muted"></p>
+            <p class="muted small">You can still move this file using the overlay, keys, or swipes.</p>
+          </div>
+          <div id="swipe-hint" class="swipe-hint hidden"></div>
+        </div>
+
+        <!-- Interactive Overlay (Grid or Pie rendered dynamically) -->
+        <div id="overlay-layer" class="overlay-layer" aria-label="Destination folder overlay"></div>
+      </section>
+    </main>
+
+    <!-- Toast / Snackbar -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite">
+      <span id="toast-message"></span>
+      <button id="btn-undo" class="toast-undo hidden">Undo</button>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 id="settings-title">Settings</h2>
+          <button id="btn-close-settings" class="icon-btn" aria-label="Close Settings">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Destination Folders -->
+          <div class="settings-section">
+            <div class="section-header">
+              <h3>Destination Folders</h3>
+              <button id="btn-add-folder" class="small-btn">+ Add Folder</button>
+            </div>
+            <p id="folders-help" class="muted small">
+              Create destination folders. Subfolders are created automatically inside your source folder (or bundled into a ZIP on mobile).
+            </p>
+            <div id="key-warning" class="inline-warning hidden"></div>
+            <div id="folder-list" class="folder-list"></div>
+          </div>
+
+          <!-- Overlay Style -->
+          <div class="settings-section">
+            <h3>Overlay Style</h3>
+            <div class="segmented-control" role="radiogroup" aria-label="Overlay Style">
+              <button type="button" class="seg-btn" data-style="grid">Grid</button>
+              <button type="button" class="seg-btn" data-style="pie">Pie / Wedge</button>
+            </div>
+          </div>
+
+          <!-- Mobile Swipe Toggle -->
+          <div id="swipe-settings-section" class="settings-section">
+            <div class="toggle-row">
+              <div>
+                <h3>Swipe Gestures</h3>
+                <p id="swipe-help" class="muted small">
+                  Up → Folder 1, Down → Folder 2, Left → Folder 3, Right → Folder 4 (active when 1–4 folders are defined).
+                </p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="toggle-swipe" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Reset -->
+          <div class="settings-section danger-zone">
+            <button id="btn-reset-settings" class="danger-btn">Reset All Settings</button>
+            <button id="btn-clear-archive" class="danger-btn hidden">Clear Mobile Sorted Archive</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
