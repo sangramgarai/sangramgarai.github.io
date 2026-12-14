@@ -133,6 +133,21 @@ class LabDB {
       t.onerror = () => reject(t.error);
     });
   }
+
+  async bulkDel(store, keys) {
+    if (!keys.length) return;
+    if (this.memoryFallback) {
+      for (const k of keys) this.mem[store].delete(k);
+      return;
+    }
+    return new Promise((resolve, reject) => {
+      const t = this.tx(store, 'readwrite');
+      const os = t.objectStore(store);
+      for (const k of keys) os.delete(k);
+      t.oncomplete = () => resolve();
+      t.onerror = () => reject(t.error);
+    });
+  }
 }
 
 /* Fast In-Memory Inverted Token + Sorted Prefix Search Index */
@@ -706,6 +721,31 @@ class LabEngine {
     if (!ws) return;
     ws.name = newName.trim();
     await this.db.put('workspaces', ws);
+  }
+
+  async deleteWorkspace(wsId) {
+    const [nodes, items, images, atts] = await Promise.all([
+      this.db.getByWorkspace('nodes', wsId),
+      this.db.getByWorkspace('items', wsId),
+      this.db.getByWorkspace('images', wsId),
+      this.db.getByWorkspace('attachments', wsId)
+    ]);
+    await Promise.all([
+      this.db.bulkDel('nodes', nodes.map((n) => n.key)),
+      this.db.bulkDel('items', items.map((i) => i.key)),
+      this.db.bulkDel('images', images.map((im) => im.id)),
+      this.db.bulkDel('attachments', atts.map((a) => a.id)),
+      this.db.del('workspaces', wsId)
+    ]);
+    for (const n of nodes) {
+      this.nodes.delete(n.key);
+      this.index.removeNode(n.key);
+    }
+    for (const it of items) {
+      this.index.removeItem(it.key);
+      this.itemCount = Math.max(0, this.itemCount - 1);
+    }
+    this.workspaces.delete(wsId);
   }
 
   getNode(wsId, addr) {

@@ -91,8 +91,8 @@ function setMobileView(view) {
   state.mobileView = view;
   document.body.classList.toggle('mob-view-map', view === 'map');
   document.body.classList.toggle('mob-view-items', view === 'items');
-  $('mobTabMap').classList.toggle('active', view === 'map');
-  $('mobTabItems').classList.toggle('active', view === 'items');
+  $('mobNavMap').classList.toggle('active', view === 'map');
+  $('mobNavItems').classList.toggle('active', view === 'items');
   if (view === 'map') {
     requestAnimationFrame(syncOverlayToImage);
   }
@@ -102,10 +102,23 @@ function setEditMode(isEdit) {
   state.editMode = isEdit;
   $('navModeBtn').classList.toggle('active', !isEdit);
   $('editModeBtn').classList.toggle('active', isEdit);
+  $('mobNavEdit').classList.toggle('edit-active', isEdit);
+  $('mobEditLabel').textContent = isEdit ? 'Done' : 'Edit';
   $('editHint').classList.toggle('hidden', !isEdit);
   $('imageWrapper').classList.toggle('edit-cursor', isEdit);
   if (isEdit) setMobileView('map');
   requestAnimationFrame(syncOverlayToImage);
+}
+
+function openMobileSearch() {
+  $('searchWrap').classList.add('mob-open');
+  $('globalSearch').focus();
+}
+
+function closeMobileSearch() {
+  $('searchWrap').classList.remove('mob-open');
+  $('searchDropdown').classList.add('hidden');
+  $('globalSearch').blur();
 }
 
 function toggleAddressVisibility() {
@@ -126,6 +139,9 @@ function renderWorkspaceTabs() {
   const wrap = $('workspaceTabs');
   wrap.innerHTML = '';
   const list = engine.getWorkspacesList();
+  const activeWs = engine.getWorkspace(state.currentWsId);
+  $('mobileWsName').textContent = activeWs ? activeWs.name : 'Workspace';
+
   for (const ws of list) {
     const tab = document.createElement('div');
     tab.className = 'ws-tab' + (ws.id === state.currentWsId ? ' active' : '');
@@ -155,6 +171,103 @@ function renderWorkspaceTabs() {
   }
 }
 
+async function confirmAndDeleteWorkspace(wsId) {
+  const ws = engine.getWorkspace(wsId);
+  if (!ws) return;
+  const ok = confirm(
+    `Are you sure you want to permanently DELETE workspace "${ws.name}" and all its photos, items, and attachments?\n\nTip: Click Cancel and Export JSON first if you want a backup.`
+  );
+  if (!ok) return;
+  await engine.deleteWorkspace(wsId);
+  if (state.route && state.route.wsId === wsId) exitRoute();
+  updateStats();
+  const remaining = engine.getWorkspacesList();
+  if (remaining.length > 0) {
+    await selectWorkspace(remaining[0].id);
+  } else {
+    const fresh = await engine.createWorkspace('My Space');
+    await selectWorkspace(fresh.id);
+  }
+  showToast(`Deleted workspace "${ws.name}".`);
+}
+
+function openWorkspacesModal() {
+  const listEl = $('wsModalList');
+  listEl.innerHTML = '';
+  const list = engine.getWorkspacesList();
+
+  for (const ws of list) {
+    const row = document.createElement('div');
+    row.className = 'ws-modal-row' + (ws.id === state.currentWsId ? ' active' : '');
+    row.onclick = async () => {
+      $('workspacesModal').classList.add('hidden');
+      await selectWorkspace(ws.id);
+    };
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'ws-modal-row-name';
+    nameEl.textContent = (ws.id === state.currentWsId ? '● ' : '') + ws.name;
+    row.appendChild(nameEl);
+
+    const btns = document.createElement('div');
+    btns.className = 'ws-modal-row-btns';
+
+    const renBtn = document.createElement('button');
+    renBtn.type = 'button';
+    renBtn.className = 'btn btn-ghost btn-sm';
+    renBtn.textContent = '✎';
+    renBtn.title = 'Rename';
+    renBtn.onclick = async (e) => {
+      e.stopPropagation();
+      const next = prompt('Rename workspace:', ws.name);
+      if (!next || !next.trim()) return;
+      await engine.renameWorkspace(ws.id, next);
+      renderWorkspaceTabs();
+      openWorkspacesModal();
+    };
+    btns.appendChild(renBtn);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn btn-danger-ghost btn-sm';
+    delBtn.textContent = '🗑️';
+    delBtn.title = 'Delete workspace';
+    delBtn.onclick = async (e) => {
+      e.stopPropagation();
+      await confirmAndDeleteWorkspace(ws.id);
+      openWorkspacesModal();
+    };
+    btns.appendChild(delBtn);
+
+    row.appendChild(btns);
+    listEl.appendChild(row);
+  }
+
+  // Mirror any HTML-configured preset buttons into the modal for mobile users
+  const presetBtns = document.querySelectorAll('#presetTabs .preset-tab[data-json]');
+  const presetsWrap = $('wsModalPresetsWrap');
+  const presetsList = $('wsModalPresets');
+  presetsList.innerHTML = '';
+  if (presetBtns.length > 0) {
+    presetsWrap.classList.remove('hidden');
+    presetBtns.forEach((orig) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'preset-tab';
+      b.textContent = orig.textContent;
+      b.onclick = async () => {
+        $('workspacesModal').classList.add('hidden');
+        await openPresetJsonWorkspace(orig);
+      };
+      presetsList.appendChild(b);
+    });
+  } else {
+    presetsWrap.classList.add('hidden');
+  }
+
+  $('workspacesModal').classList.remove('hidden');
+}
+
 async function selectWorkspace(wsId, targetNodeAddr = '1') {
   state.currentWsId = wsId;
   renderWorkspaceTabs();
@@ -174,7 +287,7 @@ function showEmptyState() {
   $('stageSection').classList.add('hidden');
   $('inventoryPanel').classList.add('hidden');
   $('breadcrumbBar').classList.add('hidden');
-  $('mobileViewTabs').classList.add('hidden');
+  $('mobileBottomNav').classList.add('hidden');
 }
 
 /* ---------- Preset JSON Loader (Opens in its own workspace — NEVER overwrites) ---------- */
@@ -223,7 +336,7 @@ async function openNode(addr) {
   $('stageSection').classList.remove('hidden');
   $('inventoryPanel').classList.remove('hidden');
   $('breadcrumbBar').classList.remove('hidden');
-  $('mobileViewTabs').classList.remove('hidden');
+  $('mobileBottomNav').classList.remove('hidden');
 
   renderBreadcrumbs(addr);
   renderPanelHeader(node);
@@ -251,7 +364,9 @@ function renderBreadcrumbs(addr) {
       wrap.appendChild(sep);
     }
   });
-  $('upLevelBtn').disabled = !AddrUtil.getParent(addr);
+  const hasParent = !!AddrUtil.getParent(addr);
+  $('upLevelBtn').disabled = !hasParent;
+  $('mobNavUp').disabled = !hasParent;
 }
 
 function renderPanelHeader(node) {
@@ -621,7 +736,7 @@ async function startGuidedRoute(doc, startAtRoot = true) {
     targetItemAddr: doc.docType === 'item' ? doc.addr : null,
     targetName: doc.name
   };
-  $('searchDropdown').classList.add('hidden');
+  closeMobileSearch();
   setEditMode(false);
   await selectWorkspace(doc.wsId, steps[state.route.stepIndex]);
   if (!startAtRoot && doc.docType === 'item') {
@@ -903,7 +1018,7 @@ function handleGlobalSearch() {
         if (routeBtn) routeBtn.onclick = () => startGuidedRoute(doc, true);
         row.querySelector('.jump-btn').onclick = async () => {
           if (isLoc) {
-            $('searchDropdown').classList.add('hidden');
+            closeMobileSearch();
             exitRoute();
             await selectWorkspace(doc.wsId, doc.nodeAddr);
             setMobileView('map');
@@ -1102,15 +1217,61 @@ async function openHotspotModal(existingHs) {
 function bindEvents() {
   setupHotspotDrawing();
 
-  $('mobTabMap').onclick = () => setMobileView('map');
-  $('mobTabItems').onclick = () => setMobileView('items');
+  $('mobNavMap').onclick = () => setMobileView('map');
+  $('mobNavItems').onclick = () => setMobileView('items');
+  $('mobNavEdit').onclick = () => setEditMode(!state.editMode);
+  $('mobNavUp').onclick = () => {
+    const p = AddrUtil.getParent(state.currentNodeAddr);
+    if (p) openNode(p);
+  };
 
-  $('newWorkspaceBtn').onclick = async () => {
+  $('mobileSearchBtn').onclick = openMobileSearch;
+  $('closeMobileSearchBtn').onclick = closeMobileSearch;
+
+  $('mobileWsBtn').onclick = openWorkspacesModal;
+  $('manageWsBtn').onclick = openWorkspacesModal;
+  $('menuManageWsBtn').onclick = () => {
+    $('dataModal').classList.add('hidden');
+    openWorkspacesModal();
+  };
+
+  const createNewWorkspaceFlow = async () => {
     const name = prompt('Name for new workspace:', 'New Workspace');
     if (!name || !name.trim()) return;
     const ws = await engine.createWorkspace(name);
+    $('workspacesModal').classList.add('hidden');
     await selectWorkspace(ws.id);
     showToast(`Created workspace "${ws.name}".`);
+  };
+  $('newWorkspaceBtn').onclick = createNewWorkspaceFlow;
+  $('wsModalNewBtn').onclick = createNewWorkspaceFlow;
+  $('wsModalUploadJsonBtn').onclick = () => {
+    $('workspacesModal').classList.add('hidden');
+    $('jsonFileInput').click();
+  };
+
+  $('deleteWorkspaceBtn').onclick = async () => {
+    $('dataModal').classList.add('hidden');
+    if (state.currentWsId) await confirmAndDeleteWorkspace(state.currentWsId);
+  };
+
+  // Mobile location options modal (⋯)
+  $('mobileNodeMoreBtn').onclick = () => {
+    const n = engine.getNode(state.currentWsId, state.currentNodeAddr);
+    $('nodeMenuTitle').textContent = n ? n.name : 'Location Options';
+    $('nodeMenuModal').classList.remove('hidden');
+  };
+  $('nodeMenuPhotoBtn').onclick = () => {
+    $('nodeMenuModal').classList.add('hidden');
+    $('replaceImgBtn').click();
+  };
+  $('nodeMenuRenameBtn').onclick = () => {
+    $('nodeMenuModal').classList.add('hidden');
+    $('renameNodeBtn').click();
+  };
+  $('nodeMenuExcelBtn').onclick = () => {
+    $('nodeMenuModal').classList.add('hidden');
+    openExcelModal();
   };
 
   document.querySelectorAll('.preset-tab[data-json]').forEach((btn) => {

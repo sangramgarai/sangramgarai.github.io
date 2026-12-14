@@ -7,43 +7,58 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Top Bar -->
+  <!-- Top Bar (Desktop: full bar | Mobile: clean single 50px row) -->
   <header class="topbar">
-    <div class="topbar-row-1">
-      <div class="brand">
-        <span class="brand-dot"></span>
-        <strong>FindMe</strong>
-        <span id="statsPill" class="pill">0 locations · 0 items</span>
-      </div>
-
-      <div class="topbar-actions">
-        <div class="mode-switch" role="group" aria-label="Interaction mode">
-          <button id="navModeBtn" class="mode-btn active" type="button">Navigate</button>
-          <button id="editModeBtn" class="mode-btn" type="button">Edit Map</button>
-        </div>
-        <button id="topUploadJsonBtn" class="btn btn-accent btn-sm hide-xs" type="button" title="Import a .json file into a new workspace">⬆ JSON</button>
-        <button id="toggleAddrBtn" class="btn btn-ghost btn-sm hide-sm" type="button" title="Show/Hide internal IP-like addresses">Addr: Hidden</button>
-        <button id="dataMenuBtn" class="btn btn-ghost btn-sm" type="button" title="Import Excel, Export JSON &amp; Settings">☰ Menu</button>
-      </div>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <strong>FindMe</strong>
+      <span id="statsPill" class="pill">0 locations · 0 items</span>
     </div>
 
-    <div class="search-wrap">
-      <input
-        id="globalSearch"
-        type="search"
-        placeholder="Search areas, items, notes, attachments, or address...  [ / ]"
-        autocomplete="off"
-      />
+    <!-- Mobile Workspace Pill (opens clean Workspaces Sheet) -->
+    <button id="mobileWsBtn" class="mob-ws-pill show-mobile" type="button" title="Switch or manage workspaces">
+      <span id="mobileWsName">My Space</span>
+      <span class="caret">▾</span>
+    </button>
+
+    <!-- Search Bar (always visible on desktop; slides open cleanly on mobile when 🔍 tapped) -->
+    <div id="searchWrap" class="search-wrap">
+      <div class="search-input-row">
+        <input
+          id="globalSearch"
+          type="search"
+          placeholder="Search areas, items, notes, attachments, or address...  [ / ]"
+          autocomplete="off"
+        />
+        <button id="closeMobileSearchBtn" class="icon-btn show-mobile" type="button" aria-label="Close search">✕</button>
+      </div>
       <div id="searchDropdown" class="search-dropdown hidden"></div>
+    </div>
+
+    <div class="topbar-actions">
+      <!-- Desktop-only quick controls -->
+      <div class="mode-switch hide-mobile" role="group" aria-label="Interaction mode">
+        <button id="navModeBtn" class="mode-btn active" type="button">Navigate</button>
+        <button id="editModeBtn" class="mode-btn" type="button">Edit Map</button>
+      </div>
+      <button id="topUploadJsonBtn" class="btn btn-accent btn-sm hide-mobile" type="button" title="Import a .json file into a new workspace">⬆ JSON</button>
+      <button id="toggleAddrBtn" class="btn btn-ghost btn-sm hide-mobile" type="button" title="Show/Hide internal IP-like addresses">Addr: Hidden</button>
+
+      <!-- Mobile-only search toggle -->
+      <button id="mobileSearchBtn" class="icon-btn show-mobile" type="button" aria-label="Search">🔍</button>
+
+      <!-- Menu (both mobile & desktop) -->
+      <button id="dataMenuBtn" class="btn btn-ghost btn-sm" type="button" title="Menu, Excel Import, Export &amp; Workspaces">☰</button>
     </div>
   </header>
 
-  <!-- Workspaces & Editable Preset JSON Bar -->
-  <div class="workspace-bar">
+  <!-- Desktop Workspace & Preset Bar (hidden on mobile to eliminate crowding; mobile uses Workspaces Sheet) -->
+  <div class="workspace-bar hide-mobile" id="workspaceBar">
     <div class="ws-section">
       <span class="bar-label">Workspaces:</span>
       <div class="ws-tabs" id="workspaceTabs"></div>
       <button id="newWorkspaceBtn" class="ws-add-btn" type="button" title="Create a new separate workspace">+ New</button>
+      <button id="manageWsBtn" class="ws-manage-btn" type="button" title="Rename or delete workspaces">Manage</button>
     </div>
 
     <!--
@@ -64,14 +79,14 @@
     </div>
   </div>
 
-  <!-- Guided Forward/Backward Route Bar (active for searched areas or items) -->
+  <!-- Guided Forward/Backward Route Bar (only shown during active search route) -->
   <section id="routeBar" class="route-bar hidden">
     <div class="route-info">
       <span class="route-badge">ROUTE</span>
       <strong id="routeTargetName"></strong>
       <span id="routeStepLabel" class="muted small"></span>
     </div>
-    <div id="routeTrail" class="route-trail"></div>
+    <div id="routeTrail" class="route-trail hide-mobile"></div>
     <div class="route-controls">
       <button id="routeBackBtn" class="btn btn-secondary btn-sm" type="button" title="Shortcut: Left Arrow">← Back</button>
       <button id="routeFwdBtn" class="btn btn-primary btn-sm" type="button" title="Shortcut: Right Arrow">Forward →</button>
@@ -79,21 +94,16 @@
     </div>
   </section>
 
-  <!-- Breadcrumb / Location Header -->
+  <!-- Slim Breadcrumb Bar -->
   <nav id="breadcrumbBar" class="breadcrumb-bar hidden">
     <div id="breadcrumbs" class="breadcrumbs"></div>
     <div class="node-actions">
-      <button id="upLevelBtn" class="btn btn-ghost btn-sm" type="button">↑ Up</button>
-      <button id="replaceImgBtn" class="btn btn-ghost btn-sm" type="button">Photo</button>
-      <button id="renameNodeBtn" class="btn btn-ghost btn-sm" type="button">Rename</button>
+      <button id="upLevelBtn" class="btn btn-ghost btn-sm hide-mobile" type="button">↑ Up</button>
+      <button id="replaceImgBtn" class="btn btn-ghost btn-sm hide-mobile" type="button">Photo</button>
+      <button id="renameNodeBtn" class="btn btn-ghost btn-sm hide-mobile" type="button">Rename</button>
+      <button id="mobileNodeMoreBtn" class="icon-btn show-mobile" type="button" aria-label="Location options">⋯</button>
     </div>
   </nav>
-
-  <!-- Mobile View Switcher (Map vs Items — shown only on small screens) -->
-  <div id="mobileViewTabs" class="mobile-view-tabs hidden">
-    <button id="mobTabMap" class="mob-tab active" type="button">🗺️ Map View</button>
-    <button id="mobTabItems" class="mob-tab" type="button">📦 Items <span id="mobItemBadge" class="mob-badge">0</span></button>
-  </div>
 
   <!-- Main Workspace -->
   <main class="workspace">
@@ -116,7 +126,7 @@
     <!-- Visual Canvas Stage -->
     <section id="stageSection" class="stage-section hidden">
       <div id="editHint" class="edit-hint hidden">
-        Edit Map Mode: Drag on the photo to mark a <strong>Sub-Location</strong> (next photo) or a <strong>Direct Item / Vial</strong> (opens details). Tap any box to edit.
+        Edit Mode: Drag on the photo to mark an area or item. Tap any box to edit.
       </div>
       <div id="stageContainer" class="stage-container">
         <div id="imageWrapper" class="image-wrapper">
@@ -158,6 +168,26 @@
     </aside>
   </main>
 
+  <!-- Mobile Thumb-Friendly Bottom Navigation Bar (shown only on mobile when a map is open) -->
+  <nav id="mobileBottomNav" class="mobile-bottom-nav hidden" aria-label="Mobile navigation">
+    <button id="mobNavMap" class="bnav-btn active" type="button">
+      <span class="bnav-ico">🗺️</span>
+      <span>Map</span>
+    </button>
+    <button id="mobNavItems" class="bnav-btn" type="button">
+      <span class="bnav-ico">📦</span>
+      <span>Items <b id="mobItemBadge" class="bnav-badge">0</b></span>
+    </button>
+    <button id="mobNavEdit" class="bnav-btn" type="button">
+      <span class="bnav-ico">✏️</span>
+      <span id="mobEditLabel">Edit</span>
+    </button>
+    <button id="mobNavUp" class="bnav-btn" type="button">
+      <span class="bnav-ico">⬆️</span>
+      <span>Up</span>
+    </button>
+  </nav>
+
   <!-- Toast notification -->
   <div id="toast" class="toast hidden"></div>
 
@@ -165,6 +195,43 @@
   <input id="photoFileInput" type="file" accept="image/*" class="hidden" />
   <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" />
   <input id="excelFileInput" type="file" accept=".xlsx,.csv,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" />
+
+  <!-- Modal: Workspaces Manager (Switch, Create, Rename, Delete safely, and Preset JSONs) -->
+  <div id="workspacesModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Workspaces</h3>
+        <button class="icon-btn" type="button" data-close="workspacesModal">✕</button>
+      </div>
+      <div class="form-stack">
+        <div id="wsModalList" class="ws-modal-list"></div>
+        <div class="ws-modal-actions">
+          <button id="wsModalNewBtn" class="btn btn-primary" type="button">+ New Workspace</button>
+          <button id="wsModalUploadJsonBtn" class="btn btn-secondary" type="button">⬆ Upload JSON</button>
+        </div>
+        <div id="wsModalPresetsWrap" class="hidden">
+          <hr class="divider" />
+          <div class="detail-section-title" style="margin-top:6px;">JSON Presets</div>
+          <div id="wsModalPresets" class="preset-chips"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Mobile Location Options (Photo / Rename) -->
+  <div id="nodeMenuModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="nodeMenuTitle">Location Options</h3>
+        <button class="icon-btn" type="button" data-close="nodeMenuModal">✕</button>
+      </div>
+      <div class="form-stack">
+        <button id="nodeMenuPhotoBtn" class="btn btn-secondary" type="button">📷 Change Location Photo</button>
+        <button id="nodeMenuRenameBtn" class="btn btn-secondary" type="button">✎ Rename Location</button>
+        <button id="nodeMenuExcelBtn" class="btn btn-accent" type="button">📊 Import Items from Excel / CSV</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal: Excel / CSV Direct Import (Add-On, Never Overwrites) -->
   <div id="excelModal" class="modal hidden">
@@ -275,7 +342,6 @@
           </label>
         </div>
 
-        <!-- Section A: Sub-Location Fields -->
         <div id="hsNodeFields" class="form-stack">
           <div class="grid-2">
             <label>
@@ -294,7 +360,6 @@
           <div id="hsPhotoStatus" class="muted small"></div>
         </div>
 
-        <!-- Section B: Direct Item / Vial Fields -->
         <div id="hsItemFields" class="form-stack hidden">
           <div class="grid-2">
             <label>
@@ -406,7 +471,7 @@
     </div>
   </div>
 
-  <!-- Modal: Item Form (Custom Key-Value + Notes + Attachments) -->
+  <!-- Modal: Item Form -->
   <div id="itemModal" class="modal hidden">
     <div class="modal-card modal-lg">
       <div class="modal-head">
@@ -479,22 +544,21 @@
     </div>
   </div>
 
-  <!-- Modal: Menu / Import Excel / Export JSON -->
+  <!-- Modal: Main Menu -->
   <div id="dataModal" class="modal hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>FindMe Menu &amp; Data</h3>
+        <h3>FindMe Menu</h3>
         <button class="icon-btn" type="button" data-close="dataModal">✕</button>
       </div>
       <div class="form-stack">
-        <p class="muted small">
-          Everything stays safely in your browser across separate workspaces. Uploading a JSON or importing Excel always adds data and never overwrites your work.
-        </p>
+        <button id="menuManageWsBtn" class="btn btn-secondary" type="button">📁 Switch / Manage Workspaces</button>
         <button id="menuImportExcelBtn" class="btn btn-accent" type="button">📊 Import Items from Excel / CSV</button>
         <button id="exportJsonBtn" class="btn btn-primary" type="button">⬇ Export Active Workspace (.json)</button>
         <button id="importJsonBtn" class="btn btn-secondary" type="button">⬆ Upload JSON into New Workspace</button>
-        <hr class="divider" />
         <button id="menuToggleAddrBtn" class="btn btn-ghost" type="button">Toggle Hidden Addresses (IP View)</button>
+        <hr class="divider" />
+        <button id="deleteWorkspaceBtn" class="btn btn-danger-ghost" type="button">🗑️ Delete Active Workspace</button>
         <div id="dataStatus" class="muted small"></div>
       </div>
     </div>
