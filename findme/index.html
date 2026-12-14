@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FindMe — Visual Space, Lab &amp; Inventory Finder</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-row-1">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <strong>FindMe</strong>
+        <span id="statsPill" class="pill">0 locations · 0 items</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="mode-switch" role="group" aria-label="Interaction mode">
+          <button id="navModeBtn" class="mode-btn active" type="button">Navigate</button>
+          <button id="editModeBtn" class="mode-btn" type="button">Edit Map</button>
+        </div>
+        <button id="topUploadJsonBtn" class="btn btn-accent btn-sm hide-xs" type="button" title="Import a .json file into a new workspace">⬆ JSON</button>
+        <button id="toggleAddrBtn" class="btn btn-ghost btn-sm hide-sm" type="button" title="Show/Hide internal IP-like addresses">Addr: Hidden</button>
+        <button id="dataMenuBtn" class="btn btn-ghost btn-sm" type="button" title="Import Excel, Export JSON &amp; Settings">☰ Menu</button>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <input
+        id="globalSearch"
+        type="search"
+        placeholder="Search areas, items, notes, attachments, or address...  [ / ]"
+        autocomplete="off"
+      />
+      <div id="searchDropdown" class="search-dropdown hidden"></div>
+    </div>
+  </header>
+
+  <!-- Workspaces & Editable Preset JSON Bar -->
+  <div class="workspace-bar">
+    <div class="ws-section">
+      <span class="bar-label">Workspaces:</span>
+      <div class="ws-tabs" id="workspaceTabs"></div>
+      <button id="newWorkspaceBtn" class="ws-add-btn" type="button" title="Create a new separate workspace">+ New</button>
+    </div>
+
+    <!--
+      =====================================================================
+      PRESET JSON FILES (EDIT DIRECTLY IN HTML)
+      Add your own exported .json files inside /data/ and uncomment below.
+      Clicking any preset opens it in its OWN separate workspace without
+      ever overwriting your existing workspaces.
+      =====================================================================
+    -->
+    <div class="preset-section" id="presetSection">
+      <div class="preset-tabs" id="presetTabs">
+        <!-- Example:
+        <button class="preset-tab" type="button" data-json="data/building-a.json">Building A</button>
+        <button class="preset-tab" type="button" data-json="data/primer-boxes.json">Primer Boxes</button>
+        -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Guided Forward/Backward Route Bar (active for searched areas or items) -->
+  <section id="routeBar" class="route-bar hidden">
+    <div class="route-info">
+      <span class="route-badge">ROUTE</span>
+      <strong id="routeTargetName"></strong>
+      <span id="routeStepLabel" class="muted small"></span>
+    </div>
+    <div id="routeTrail" class="route-trail"></div>
+    <div class="route-controls">
+      <button id="routeBackBtn" class="btn btn-secondary btn-sm" type="button" title="Shortcut: Left Arrow">← Back</button>
+      <button id="routeFwdBtn" class="btn btn-primary btn-sm" type="button" title="Shortcut: Right Arrow">Forward →</button>
+      <button id="routeExitBtn" class="btn btn-ghost btn-sm" type="button" title="Exit guided route">✕</button>
+    </div>
+  </section>
+
+  <!-- Breadcrumb / Location Header -->
+  <nav id="breadcrumbBar" class="breadcrumb-bar hidden">
+    <div id="breadcrumbs" class="breadcrumbs"></div>
+    <div class="node-actions">
+      <button id="upLevelBtn" class="btn btn-ghost btn-sm" type="button">↑ Up</button>
+      <button id="replaceImgBtn" class="btn btn-ghost btn-sm" type="button">Photo</button>
+      <button id="renameNodeBtn" class="btn btn-ghost btn-sm" type="button">Rename</button>
+    </div>
+  </nav>
+
+  <!-- Mobile View Switcher (Map vs Items — shown only on small screens) -->
+  <div id="mobileViewTabs" class="mobile-view-tabs hidden">
+    <button id="mobTabMap" class="mob-tab active" type="button">🗺️ Map View</button>
+    <button id="mobTabItems" class="mob-tab" type="button">📦 Items <span id="mobItemBadge" class="mob-badge">0</span></button>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Empty / Onboarding View -->
+    <section id="emptyState" class="empty-state">
+      <div class="empty-card">
+        <h1 id="emptyTitle">Welcome to FindMe</h1>
+        <p>
+          Visually map buildings, rooms, freezers, shelves, and boxes. Drag areas to link either a
+          <strong>next photo</strong> or a <strong>direct item/vial</strong>, attach notes &amp; files,
+          and import items directly from <strong>Excel (.xlsx) or CSV</strong>.
+        </p>
+        <div class="empty-actions">
+          <button id="startUploadBtn" class="btn btn-primary btn-lg" type="button">📷 Upload Starting Photo</button>
+          <button id="startImportBtn" class="btn btn-secondary btn-lg" type="button">⬆ Upload Ready JSON</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Canvas Stage -->
+    <section id="stageSection" class="stage-section hidden">
+      <div id="editHint" class="edit-hint hidden">
+        Edit Map Mode: Drag on the photo to mark a <strong>Sub-Location</strong> (next photo) or a <strong>Direct Item / Vial</strong> (opens details). Tap any box to edit.
+      </div>
+      <div id="stageContainer" class="stage-container">
+        <div id="imageWrapper" class="image-wrapper">
+          <img id="sceneImg" alt="Location view" draggable="false" />
+          <div id="hotspotLayer" class="hotspot-layer"></div>
+          <div id="drawPreview" class="draw-preview hidden"></div>
+        </div>
+        <div id="noImagePlaceholder" class="no-image-placeholder hidden">
+          <p>No photo uploaded for this location yet.</p>
+          <button id="uploadNodePhotoBtn" class="btn btn-primary" type="button">📷 Upload Photo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Panel: Items & Custom Key-Value List -->
+    <aside id="inventoryPanel" class="inventory-panel hidden">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <h2 id="panelNodeTitle">Location</h2>
+          <span id="panelNodeAddr" class="addr-chip hidden"></span>
+        </div>
+        <div class="panel-header-btns">
+          <button id="importExcelBtn" class="btn btn-accent btn-sm" type="button" title="Add items from Excel (.xlsx) or CSV">📊 Excel</button>
+          <button id="addItemBtn" class="btn btn-primary btn-sm" type="button">+ Item</button>
+        </div>
+      </div>
+
+      <div class="panel-subbar">
+        <input id="localFilter" type="search" placeholder="Filter items, notes, or attachments..." />
+        <span id="localCount" class="muted">0</span>
+      </div>
+
+      <div id="itemsList" class="items-list"></div>
+      <div id="loadMoreWrap" class="load-more-wrap hidden">
+        <button id="loadMoreBtn" class="btn btn-ghost btn-sm" type="button">Load more items...</button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Hidden file inputs -->
+  <input id="photoFileInput" type="file" accept="image/*" class="hidden" />
+  <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+  <input id="excelFileInput" type="file" accept=".xlsx,.csv,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" />
+
+  <!-- Modal: Excel / CSV Direct Import (Add-On, Never Overwrites) -->
+  <div id="excelModal" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <div>
+          <h3>Import Items from Excel / CSV</h3>
+          <div id="excelTargetLoc" class="muted small"></div>
+        </div>
+        <button class="icon-btn" type="button" data-close="excelModal">✕</button>
+      </div>
+      <form id="excelForm" class="form-stack">
+        <div class="excel-file-bar">
+          <span id="excelFileName" class="excel-file-label">No file selected</span>
+          <button id="excelPickFileBtn" class="btn btn-secondary btn-sm" type="button">Choose .xlsx / .csv</button>
+        </div>
+
+        <div id="excelConfigWrap" class="form-stack hidden">
+          <div id="excelSheetRow" class="hidden">
+            <label>
+              <span>Excel Sheet</span>
+              <select id="excelSheetSelect"></select>
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <label>
+              <span>Title / Item Name Column *</span>
+              <select id="excelTitleCol" required></select>
+            </label>
+            <label>
+              <span>Item Type / Category (for this Excel) *</span>
+              <input id="excelItemType" type="text" list="categorySuggestions" required placeholder="e.g. Primer, Culture, Chemical, Reagent" value="Item" />
+              <datalist id="categorySuggestions">
+                <option value="Primer"></option>
+                <option value="Culture"></option>
+                <option value="Chemical"></option>
+                <option value="Reagent"></option>
+                <option value="Antibody"></option>
+                <option value="Plasmid"></option>
+                <option value="Sample"></option>
+                <option value="Equipment"></option>
+              </datalist>
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <label>
+              <span>Optional: Category Column (overrides type per row)</span>
+              <select id="excelCatCol">
+                <option value="">(Use Item Type above for all rows)</option>
+              </select>
+            </label>
+            <label>
+              <span>Optional: Notes Column</span>
+              <select id="excelNotesCol">
+                <option value="">(Keep all other columns as Key-Value)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="excel-preview-box">
+            <div class="excel-preview-head">
+              <strong>Preview</strong>
+              <span id="excelRowStats" class="muted small"></span>
+            </div>
+            <div class="excel-preview-scroll">
+              <table id="excelPreviewTable" class="excel-table"></table>
+            </div>
+          </div>
+
+          <p class="muted small" style="margin:0;">
+            Top headings become <strong>Keys</strong> and each row is <strong>added</strong> as a new item. Existing items in this location are never overwritten.
+          </p>
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close="excelModal">Cancel</button>
+          <div class="spacer"></div>
+          <button type="submit" id="excelImportSubmitBtn" class="btn btn-primary" disabled>Add Items to Location</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Hotspot Editor (Choice: Sub-Location OR Direct Item/Vial) -->
+  <div id="hotspotModal" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h3 id="hotspotModalTitle">Create Hotspot</h3>
+        <button class="icon-btn" type="button" data-close="hotspotModal">✕</button>
+      </div>
+      <form id="hotspotForm" class="form-stack">
+        <div id="hsKindSelector" class="kind-selector">
+          <label class="kind-option active" id="kindOptNode">
+            <input type="radio" name="hsKind" value="node" checked />
+            <div>
+              <strong>Sub-Location (Opens Next Image)</strong>
+              <div class="muted small">Door, room, freezer, shelf, or box</div>
+            </div>
+          </label>
+          <label class="kind-option" id="kindOptItem">
+            <input type="radio" name="hsKind" value="item" />
+            <div>
+              <strong>Direct Item / Vial (Opens Details)</strong>
+              <div class="muted small">Tube, vial, or bottle — no extra photo needed</div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Section A: Sub-Location Fields -->
+        <div id="hsNodeFields" class="form-stack">
+          <div class="grid-2">
+            <label>
+              <span>Area / Sub-location Name *</span>
+              <input id="hsName" type="text" placeholder="e.g. Freezer -80°C, Door 1, Primer Box A" />
+            </label>
+            <label>
+              <span>Highlight Color</span>
+              <input id="hsColor" type="color" value="#3b82f6" />
+            </label>
+          </div>
+          <label>
+            <span>Child Location Photo (optional — can add later)</span>
+            <input id="hsPhotoInput" type="file" accept="image/*" />
+          </label>
+          <div id="hsPhotoStatus" class="muted small"></div>
+        </div>
+
+        <!-- Section B: Direct Item / Vial Fields -->
+        <div id="hsItemFields" class="form-stack hidden">
+          <div class="grid-2">
+            <label>
+              <span>Link Mode</span>
+              <select id="hsItemLinkMode">
+                <option value="new">Create New Item / Vial Here</option>
+                <option value="existing">Link Existing Item from This Location</option>
+              </select>
+            </label>
+            <label>
+              <span>Highlight Color</span>
+              <input id="hsItemColor" type="color" value="#10b981" />
+            </label>
+          </div>
+
+          <div id="hsExistingItemWrap" class="hidden">
+            <label>
+              <span>Select Existing Item</span>
+              <select id="hsExistingItemSelect"></select>
+            </label>
+          </div>
+
+          <div id="hsNewItemWrap" class="form-stack">
+            <div class="grid-2">
+              <label>
+                <span>Item Name *</span>
+                <input id="hsItemName" type="text" placeholder="e.g. M13-Fwd Primer, Vial A1, E. coli" />
+              </label>
+              <label>
+                <span>Item Type / Category</span>
+                <input id="hsItemCategory" type="text" list="categorySuggestions" value="Primer" placeholder="e.g. Primer, Culture, Chemical" />
+              </label>
+            </div>
+
+            <label>
+              <span>Notes / Text</span>
+              <textarea id="hsItemNotes" rows="3" placeholder="Optional protocols, sequence notes, or remarks..."></textarea>
+            </label>
+
+            <div class="kv-header">
+              <span>Custom Properties (Key / Value)</span>
+              <div class="preset-chips">
+                <button type="button" class="chip" data-hs-preset="primer">+ Primer</button>
+                <button type="button" class="chip" data-hs-preset="culture">+ Culture</button>
+                <button type="button" class="chip" data-hs-preset="chemical">+ Chemical</button>
+                <button type="button" id="hsAddKvBtn" class="btn btn-secondary btn-sm">+ Field</button>
+              </div>
+            </div>
+            <div id="hsKvRows" class="kv-rows"></div>
+
+            <div class="att-box">
+              <div class="att-header">
+                <span>Attachments (PDF, images, docs, .txt, .ab1)</span>
+                <label class="btn btn-secondary btn-sm file-btn">
+                  + Attach
+                  <input id="hsAttInput" type="file" multiple class="hidden" />
+                </label>
+              </div>
+              <div id="hsAttList" class="att-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" id="hsDeleteBtn" class="btn btn-danger-ghost hidden">Delete Hotspot</button>
+          <div class="spacer"></div>
+          <button type="button" id="hsOpenInsideBtn" class="btn btn-secondary hidden">Open Inside →</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Item Details Viewer -->
+  <div id="itemDetailModal" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <div>
+          <h3 id="detailItemName">Item</h3>
+          <div class="detail-meta">
+            <span id="detailItemCat" class="cat-tag"></span>
+            <span id="detailItemAddr" class="addr-chip hidden"></span>
+          </div>
+        </div>
+        <button class="icon-btn" type="button" data-close="itemDetailModal">✕</button>
+      </div>
+      <div id="detailItemPath" class="muted small" style="margin-bottom:12px;"></div>
+
+      <div id="detailNotesWrap" class="detail-section hidden">
+        <div class="detail-section-title">Notes / Text</div>
+        <pre id="detailNotesText" class="detail-notes"></pre>
+      </div>
+
+      <div id="detailKvWrap" class="detail-section">
+        <div class="detail-section-title">Properties</div>
+        <div id="detailKvTable" class="detail-kv-table"></div>
+      </div>
+
+      <div id="detailAttWrap" class="detail-section hidden">
+        <div class="detail-section-title">Attachments</div>
+        <div id="detailAttList" class="att-list"></div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" id="detailEditBtn" class="btn btn-secondary">Edit Item</button>
+        <div class="spacer"></div>
+        <button type="button" class="btn btn-primary" data-close="itemDetailModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Item Form (Custom Key-Value + Notes + Attachments) -->
+  <div id="itemModal" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h3 id="itemModalTitle">Add Item</h3>
+        <button class="icon-btn" type="button" data-close="itemModal">✕</button>
+      </div>
+      <form id="itemForm" class="form-stack">
+        <div class="grid-2">
+          <label>
+            <span>Item Name *</span>
+            <input id="itemName" type="text" required placeholder="e.g. M13-Fwd Primer, E. coli DH5α, Ethanol" />
+          </label>
+          <label>
+            <span>Item Type / Category</span>
+            <input id="itemCategory" type="text" list="categorySuggestions" value="Culture" placeholder="e.g. Culture, Primer, Chemical" />
+          </label>
+        </div>
+
+        <label>
+          <span>Notes / Text</span>
+          <textarea id="itemNotes" rows="3" placeholder="Protocols, sequence notes, storage remarks, observations..."></textarea>
+        </label>
+
+        <div class="kv-header">
+          <span>Custom Properties (Key / Value)</span>
+          <div class="preset-chips">
+            <button type="button" class="chip" data-preset="primer">+ Primer</button>
+            <button type="button" class="chip" data-preset="culture">+ Culture</button>
+            <button type="button" class="chip" data-preset="chemical">+ Chemical</button>
+            <button type="button" id="addKvRowBtn" class="btn btn-secondary btn-sm">+ Field</button>
+          </div>
+        </div>
+
+        <div id="kvRows" class="kv-rows"></div>
+
+        <div class="att-box">
+          <div class="att-header">
+            <span>Attachments (PDF, images, docs, .txt, .ab1)</span>
+            <label class="btn btn-secondary btn-sm file-btn">
+              + Attach
+              <input id="itemAttInput" type="file" multiple class="hidden" />
+            </label>
+          </div>
+          <div id="itemAttList" class="att-list"></div>
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" id="deleteItemBtn" class="btn btn-danger-ghost hidden">Delete Item</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" data-close="itemModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Attachment Preview -->
+  <div id="previewModal" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h3 id="previewTitle">Preview</h3>
+        <button class="icon-btn" type="button" data-close="previewModal">✕</button>
+      </div>
+      <div id="previewBody" class="preview-body"></div>
+      <div class="modal-foot">
+        <button type="button" id="previewDownloadBtn" class="btn btn-secondary">⬇ Download</button>
+        <div class="spacer"></div>
+        <button type="button" class="btn btn-primary" data-close="previewModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Menu / Import Excel / Export JSON -->
+  <div id="dataModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>FindMe Menu &amp; Data</h3>
+        <button class="icon-btn" type="button" data-close="dataModal">✕</button>
+      </div>
+      <div class="form-stack">
+        <p class="muted small">
+          Everything stays safely in your browser across separate workspaces. Uploading a JSON or importing Excel always adds data and never overwrites your work.
+        </p>
+        <button id="menuImportExcelBtn" class="btn btn-accent" type="button">📊 Import Items from Excel / CSV</button>
+        <button id="exportJsonBtn" class="btn btn-primary" type="button">⬇ Export Active Workspace (.json)</button>
+        <button id="importJsonBtn" class="btn btn-secondary" type="button">⬆ Upload JSON into New Workspace</button>
+        <hr class="divider" />
+        <button id="menuToggleAddrBtn" class="btn btn-ghost" type="button">Toggle Hidden Addresses (IP View)</button>
+        <div id="dataStatus" class="muted small"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
