@@ -1,0 +1,314 @@
+{
+  "format": "LabMap-JSON",
+  "version": 5,
+  "workspaceName": "Sample Bio Building",
+  "exportedAt": "2026-12-14T00:00:00.000Z",
+  "nodes": [
+    {
+      "addr": "1",
+      "parentAddr": null,
+      "name": "Main Bio Building",
+      "imageId": "img_bldg",
+      "hotspots": [
+        {
+          "id": "hs_mol",
+          "kind": "node",
+          "targetAddr": "1.1",
+          "label": "Molecular Bio Room",
+          "color": "#3b82f6",
+          "x": 8,
+          "y": 25,
+          "w": 38,
+          "h": 60
+        },
+        {
+          "id": "hs_chem",
+          "kind": "node",
+          "targetAddr": "1.2",
+          "label": "Chemical Store",
+          "color": "#14b8a6",
+          "x": 54,
+          "y": 25,
+          "w": 38,
+          "h": 60
+        }
+      ],
+      "nextChildSeq": 3,
+      "nextItemSeq": 1
+    },
+    {
+      "addr": "1.1",
+      "parentAddr": "1",
+      "name": "Molecular Bio Room",
+      "imageId": "img_room",
+      "hotspots": [
+        {
+          "id": "hs_box",
+          "kind": "node",
+          "targetAddr": "1.1.1",
+          "label": "Primer Box A (-20\u00b0C)",
+          "color": "#0ea5e9",
+          "x": 10,
+          "y": 26.6,
+          "w": 36,
+          "h": 56.6
+        },
+        {
+          "id": "hs_frz",
+          "kind": "node",
+          "targetAddr": "1.1.2",
+          "label": "-80\u00b0C Culture Freezer",
+          "color": "#6366f1",
+          "x": 54,
+          "y": 26.6,
+          "w": 36,
+          "h": 56.6
+        }
+      ],
+      "nextChildSeq": 3,
+      "nextItemSeq": 1
+    },
+    {
+      "addr": "1.1.1",
+      "parentAddr": "1.1",
+      "name": "Primer Box A (-20\u00b0C)",
+      "imageId": "img_box",
+      "hotspots": [
+        {
+          "id": "hs_p1",
+          "kind": "item",
+          "targetItemAddr": "1.1.1.1",
+          "label": "M13-Fwd Primer",
+          "color": "#10b981",
+          "x": 10,
+          "y": 30,
+          "w": 23,
+          "h": 27.5
+        },
+        {
+          "id": "hs_p2",
+          "kind": "item",
+          "targetItemAddr": "1.1.1.2",
+          "label": "T7-Rev Primer",
+          "color": "#10b981",
+          "x": 38.5,
+          "y": 30,
+          "w": 23,
+          "h": 27.5
+        },
+        {
+          "id": "hs_p3",
+          "kind": "item",
+          "targetItemAddr": "1.1.1.3",
+          "label": "16S-27F Universal Primer",
+          "color": "#10b981",
+          "x": 67,
+          "y": 30,
+          "w": 23,
+          "h": 27.5
+        }
+      ],
+      "nextChildSeq": 1,
+      "nextItemSeq": 4
+    },
+    {
+      "addr": "1.1.2",
+      "parentAddr": "1.1",
+      "name": "-80\u00b0C Culture Freezer",
+      "imageId": null,
+      "hotspots": [],
+      "nextChildSeq": 1,
+      "nextItemSeq": 3
+    },
+    {
+      "addr": "1.2",
+      "parentAddr": "1",
+      "name": "Chemical Store",
+      "imageId": null,
+      "hotspots": [],
+      "nextChildSeq": 1,
+      "nextItemSeq": 2
+    }
+  ],
+  "items": [
+    {
+      "addr": "1.1.1.1",
+      "nodeAddr": "1.1.1",
+      "name": "M13-Fwd Primer",
+      "category": "Primer",
+      "notes": "Standard Sanger sequencing primer for pUC19/pGEM vectors. Keep aliquoted at -20\u00b0C to avoid freeze-thaw cycles.",
+      "fields": [
+        {
+          "k": "Sequence (5\u2032-3\u2032)",
+          "v": "GTAAAACGACGGCCAG"
+        },
+        {
+          "k": "Tm (\u00b0C)",
+          "v": "56.2 \u00b0C"
+        },
+        {
+          "k": "Conc.",
+          "v": "100 \u00b5M"
+        },
+        {
+          "k": "Box Slot",
+          "v": "A1"
+        }
+      ],
+      "attachments": [
+        {
+          "id": "att_m13_proto",
+          "name": "M13-protocol.txt",
+          "type": "text/plain",
+          "size": 122
+        }
+      ]
+    },
+    {
+      "addr": "1.1.1.2",
+      "nodeAddr": "1.1.1",
+      "name": "T7-Rev Primer",
+      "category": "Primer",
+      "notes": "Used for pET expression vector colony PCR.",
+      "fields": [
+        {
+          "k": "Sequence (5\u2032-3\u2032)",
+          "v": "GCTAGTTATTGCTCAGCGG"
+        },
+        {
+          "k": "Tm (\u00b0C)",
+          "v": "58.4 \u00b0C"
+        },
+        {
+          "k": "Conc.",
+          "v": "100 \u00b5M"
+        },
+        {
+          "k": "Box Slot",
+          "v": "A2"
+        }
+      ],
+      "attachments": []
+    },
+    {
+      "addr": "1.1.1.3",
+      "nodeAddr": "1.1.1",
+      "name": "16S-27F Universal Primer",
+      "category": "Primer",
+      "notes": "Bacterial 16S rRNA amplification forward primer (pair with 1492R).",
+      "fields": [
+        {
+          "k": "Sequence (5\u2032-3\u2032)",
+          "v": "AGAGTTTGATCMTGGCTCAG"
+        },
+        {
+          "k": "Tm (\u00b0C)",
+          "v": "57.0 \u00b0C"
+        },
+        {
+          "k": "Conc.",
+          "v": "10 \u00b5M working"
+        },
+        {
+          "k": "Box Slot",
+          "v": "A3"
+        }
+      ],
+      "attachments": []
+    },
+    {
+      "addr": "1.1.2.1",
+      "nodeAddr": "1.1.2",
+      "name": "E. coli DH5\u03b1 (pUC19)",
+      "category": "Culture",
+      "notes": "Verified by blue-white screening; 20% glycerol stock.",
+      "fields": [
+        {
+          "k": "Media",
+          "v": "LB + Ampicillin"
+        },
+        {
+          "k": "Passage",
+          "v": "P3"
+        },
+        {
+          "k": "Temp",
+          "v": "-80\u00b0C"
+        },
+        {
+          "k": "Rack/Box",
+          "v": "Rack 1 / Box B2"
+        }
+      ],
+      "attachments": []
+    },
+    {
+      "addr": "1.1.2.2",
+      "nodeAddr": "1.1.2",
+      "name": "S. cerevisiae BY4741",
+      "category": "Culture",
+      "notes": "",
+      "fields": [
+        {
+          "k": "Media",
+          "v": "YPD + 15% Glycerol"
+        },
+        {
+          "k": "Temp",
+          "v": "-80\u00b0C"
+        },
+        {
+          "k": "Rack/Box",
+          "v": "Rack 1 / Box B3"
+        }
+      ],
+      "attachments": []
+    },
+    {
+      "addr": "1.2.1",
+      "nodeAddr": "1.2",
+      "name": "Ethanol 99.9% (Absolute)",
+      "category": "Chemical",
+      "notes": "Molecular biology grade. Store in flammables cabinet away from heat.",
+      "fields": [
+        {
+          "k": "CAS",
+          "v": "64-17-5"
+        },
+        {
+          "k": "Volume",
+          "v": "2.5 L"
+        },
+        {
+          "k": "Hazard",
+          "v": "Flammable"
+        },
+        {
+          "k": "Expiry",
+          "v": "2028-09"
+        }
+      ],
+      "attachments": []
+    }
+  ],
+  "images": [
+    {
+      "id": "img_bldg",
+      "dataUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAwIiBoZWlnaHQ9IjYwMCIgdmlld0JveD0iMCAwIDEwMDAgNjAwIj4KICA8cmVjdCB3aWR0aD0iMTAwMCIgaGVpZ2h0PSI2MDAiIGZpbGw9IiMxZTI5M2IiLz4KICA8ZyBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMSI+CiAgICA8cGF0aCBkPSJNMCAxMDBIMTAwME0wIDIwMEgxMDAwTTAgMzAwSDEwMDBNMCA0MDBIMTAwME0wIDUwMEgxMDAwTTEwMCAwVjYwME0yMDAgMFY2MDBNMzAwIDBWNjAwTTQwMCAwVjYwME01MDAgMFY2MDBNNjAwIDBWNjAwTTcwMCAwVjYwME04MDAgMFY2MDBNOTAwIDBWNjAwIi8+CiAgPC9nPgogIDx0ZXh0IHg9IjQwIiB5PSI2MCIgZmlsbD0iI2Y4ZmFmYyIgZm9udC1mYW1pbHk9InN5c3RlbS11aSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjMyIiBmb250LXdlaWdodD0iNzAwIj5NYWluIEJpbyBCdWlsZGluZyAoMSk8L3RleHQ+CiAgPHRleHQgeD0iNDAiIHk9IjkyIiBmaWxsPSIjOTRhM2I4IiBmb250LWZhbWlseT0ic3lzdGVtLXVpLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTgiPlRhcCBhIHJvb20gYXJlYSB0byBvcGVuIGl0cyBwaG90bzwvdGV4dD4KICA8cmVjdCB4PSI4MCIgeT0iMTUwIiB3aWR0aD0iMzgwIiBoZWlnaHQ9IjM2MCIgcng9IjEyIiBmaWxsPSIjMWQ0ZWQ4IiBzdHJva2U9IiM5M2M1ZmQiIHN0cm9rZS13aWR0aD0iMyIvPgogIDx0ZXh0IHg9IjEwNSIgeT0iMTk4IiBmaWxsPSIjZmZmZmZmIiBmb250LWZhbWlseT0ic3lzdGVtLXVpLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZvbnQtd2VpZ2h0PSI3MDAiPk1vbGVjdWxhciBCaW8gUm9vbTwvdGV4dD4KICA8dGV4dCB4PSIxMDUiIHk9IjIzMCIgZmlsbD0iI2RiZWFmZSIgZm9udC1mYW1pbHk9InN5c3RlbS11aSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjE2Ij5GcmVlemVycyAmYW1wOyBQcmltZXIgQm94ZXM8L3RleHQ+CiAgPHJlY3QgeD0iNTQwIiB5PSIxNTAiIHdpZHRoPSIzODAiIGhlaWdodD0iMzYwIiByeD0iMTIiIGZpbGw9IiMwZjc2NmUiIHN0cm9rZT0iIzVlZWFkNCIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPHRleHQgeD0iNTY1IiB5PSIxOTgiIGZpbGw9IiNmZmZmZmYiIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNCIgZm9udC13ZWlnaHQ9IjcwMCI+Q2hlbWljYWwgU3RvcmU8L3RleHQ+CiAgPHRleHQgeD0iNTY1IiB5PSIyMzAiIGZpbGw9IiNjY2ZiZjEiIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNiI+U29sdmVudHMsIEJ1ZmZlcnMgJmFtcDsgQWNpZHM8L3RleHQ+Cjwvc3ZnPg=="
+    },
+    {
+      "id": "img_room",
+      "dataUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAwIiBoZWlnaHQ9IjYwMCIgdmlld0JveD0iMCAwIDEwMDAgNjAwIj4KICA8cmVjdCB3aWR0aD0iMTAwMCIgaGVpZ2h0PSI2MDAiIGZpbGw9IiMxZTI5M2IiLz4KICA8dGV4dCB4PSI0MCIgeT0iNjAiIGZpbGw9IiNmOGZhZmMiIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksc2Fucy1zZXJpZiIgZm9udC1zaXplPSIzMiIgZm9udC13ZWlnaHQ9IjcwMCI+TW9sZWN1bGFyIEJpbyBSb29tICgxLjEpPC90ZXh0PgogIDx0ZXh0IHg9IjQwIiB5PSI5MiIgZmlsbD0iIzk0YTNiOCIgZm9udC1mYW1pbHk9InN5c3RlbS11aSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjE4Ij5TZWxlY3QgYSBmcmVlemVyIG9yIHByaW1lciBib3g8L3RleHQ+CiAgPHJlY3QgeD0iMTAwIiB5PSIxNjAiIHdpZHRoPSIzNjAiIGhlaWdodD0iMzQwIiByeD0iMTIiIGZpbGw9IiMwMzY5YTEiIHN0cm9rZT0iIzdkZDNmYyIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPHRleHQgeD0iMTI1IiB5PSIyMDgiIGZpbGw9IiNmZmZmZmYiIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNCIgZm9udC13ZWlnaHQ9IjcwMCI+UHJpbWVyIEJveCBBICgtMjDCsEMpPC90ZXh0PgogIDx0ZXh0IHg9IjEyNSIgeT0iMjQwIiBmaWxsPSIjZTBmMmZlIiBmb250LWZhbWlseT0ic3lzdGVtLXVpLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTYiPkNvbnRhaW5zIG1hcHBlZCBwcmltZXIgdmlhbHM8L3RleHQ+CiAgPHJlY3QgeD0iNTQwIiB5PSIxNjAiIHdpZHRoPSIzNjAiIGhlaWdodD0iMzQwIiByeD0iMTIiIGZpbGw9IiM0MzM4Y2EiIHN0cm9rZT0iI2E1YjRmYyIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPHRleHQgeD0iNTY1IiB5PSIyMDgiIGZpbGw9IiNmZmZmZmYiIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNCIgZm9udC13ZWlnaHQ9IjcwMCI+LTgwwrBDIEN1bHR1cmUgRnJlZXplcjwvdGV4dD4KICA8dGV4dCB4PSI1NjUiIHk9IjI0MCIgZmlsbD0iI2UwZTdmZiIgZm9udC1mYW1pbHk9InN5c3RlbS11aSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjE2Ij5HbHljZXJvbCBzdG9ja3MgJmFtcDsgc3RyYWluczwvdGV4dD4KPC9zdmc+"
+    },
+    {
+      "id": "img_box",
+      "dataUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAwIiBoZWlnaHQ9IjYwMCIgdmlld0JveD0iMCAwIDEwMDAgNjAwIj4KICA8cmVjdCB3aWR0aD0iMTAwMCIgaGVpZ2h0PSI2MDAiIGZpbGw9IiMwZjE3MmEiLz4KICA8dGV4dCB4PSI0MCIgeT0iNjAiIGZpbGw9IiNmOGZhZmMiIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksc2Fucy1zZXJpZiIgZm9udC1zaXplPSIzMiIgZm9udC13ZWlnaHQ9IjcwMCI+UHJpbWVyIEJveCBBICgxLjEuMSk8L3RleHQ+CiAgPHRleHQgeD0iNDAiIHk9IjkyIiBmaWxsPSIjOTRhM2I4IiBmb250LWZhbWlseT0ic3lzdGVtLXVpLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTgiPkZpbmFsIGltYWdlIOKAlCB0YXAgYW55IHZpYWwgZGlyZWN0bHkgdG8gdmlldyBub3RlcywgZmllbGRzICZhbXA7IGF0dGFjaG1lbnRzPC90ZXh0PgogIDxyZWN0IHg9IjYwIiB5PSIxMzUiIHdpZHRoPSI4ODAiIGhlaWdodD0iNDEwIiByeD0iMTYiIGZpbGw9IiMxZTI5M2IiIHN0cm9rZT0iIzQ3NTU2OSIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPHJlY3QgeD0iMTAwIiB5PSIxODAiIHdpZHRoPSIyMzAiIGhlaWdodD0iMTY1IiByeD0iMTIiIGZpbGw9IiMwNjVmNDYiIHN0cm9rZT0iIzM0ZDM5OSIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPHRleHQgeD0iMTIwIiB5PSIyMjUiIGZpbGw9IiNmZmZmZmYiIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjcwMCI+VmlhbCBBMTwvdGV4dD4KICA8dGV4dCB4PSIxMjAiIHk9IjI1NSIgZmlsbD0iI2E3ZjNkMCIgZm9udC1mYW1pbHk9InN5c3RlbS11aSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjE3Ij5NMTMtRndkIFByaW1lcjwvdGV4dD4KICA8cmVjdCB4PSIzODUiIHk9IjE4MCIgd2lkdGg9IjIzMCIgaGVpZ2h0PSIxNjUiIHJ4PSIxMiIgZmlsbD0iIzA2NWY0NiIgc3Ryb2tlPSIjMzRkMzk5IiBzdHJva2Utd2lkdGg9IjMiLz4KICA8dGV4dCB4PSI0MDUiIHk9IjIyNSIgZmlsbD0iI2ZmZmZmZiIgZm9udC1mYW1pbHk9InN5c3RlbS11aSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNzAwIj5WaWFsIEEyPC90ZXh0PgogIDx0ZXh0IHg9IjQwNSIgeT0iMjU1IiBmaWxsPSIjYTdmM2QwIiBmb250LWZhbWlseT0ic3lzdGVtLXVpLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTciPlQ3LVJldiBQcmltZXI8L3RleHQ+CiAgPHJlY3QgeD0iNjcwIiB5PSIxODAiIHdpZHRoPSIyMzAiIGhlaWdodD0iMTY1IiByeD0iMTIiIGZpbGw9IiMwNjVmNDYiIHN0cm9rZT0iIzM0ZDM5OSIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPHRleHQgeD0iNjkwIiB5PSIyMjUiIGZpbGw9IiNmZmZmZmYiIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjcwMCI+VmlhbCBBMzwvdGV4dD4KICA8dGV4dCB4PSI2OTAiIHk9IjI1NSIgZmlsbD0iI2E3ZjNkMCIgZm9udC1mYW1pbHk9InN5c3RlbS11aSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjE3Ij4xNlMtMjdGIFByaW1lcjwvdGV4dD4KPC9zdmc+"
+    }
+  ],
+  "attachments": [
+    {
+      "id": "att_m13_proto",
+      "dataUrl": "data:text/plain;base64,TTEzLUZ3ZCBTZXF1ZW5jaW5nIFByaW1lciBQcm90b2NvbApTdG9jazogMTAwIHVNIGluIFRFIGJ1ZmZlcgpXb3JraW5nIGRpbHV0aW9uOiAxMCB1TSBpbiBudWNsZWFzZS1mcmVlIHdhdGVyCkFubmVhbGluZyB0ZW1wOiA1NSBDCg=="
+    }
+  ]
+}
