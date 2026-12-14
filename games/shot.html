@@ -1,0 +1,3310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Wall Shot Arcade — Passport Target Shooter</title>
+  <style>
+    /* =========================================================================
+       RESET & DESIGN TOKENS
+       ========================================================================= */
+    :root {
+      --bg-dark: #181411;
+      --panel-bg: rgba(26, 22, 19, 0.92);
+      --panel-card: rgba(255, 255, 255, 0.06);
+      --panel-border: rgba(255, 255, 255, 0.14);
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --danger: #ef4444;
+      --safe: #22c55e;
+      --text-main: #fafaf9;
+      --text-muted: #a8a29e;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-xl: 0 20px 50px rgba(0, 0, 0, 0.55);
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      touch-action: none;
+    }
+
+    /* =========================================================================
+       MAIN GAME CONTAINER & CANVAS
+       ========================================================================= */
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: none;
+      touch-action: none;
+    }
+
+    #gameCanvas.show-cursor {
+      cursor: default;
+    }
+
+    /* =========================================================================
+       TOP HUD BAR
+       ========================================================================= */
+    .hud-top {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: rgba(20, 16, 13, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    }
+
+    .hud-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .hud-value {
+      font-size: 1.05rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+
+    .hud-value.score-val {
+      color: #fbbf24;
+    }
+
+    .hud-value.timer-low {
+      color: #f87171;
+      animation: pulseWarn 0.55s ease-in-out infinite alternate;
+    }
+
+    .combo-badge {
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.78rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+      box-shadow: 0 2px 10px rgba(239, 68, 68, 0.45);
+      transform: scale(0);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .combo-badge.active {
+      transform: scale(1);
+    }
+
+    .icon-btn {
+      background: rgba(20, 16, 13, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .icon-btn:hover {
+      background: rgba(45, 38, 32, 0.92);
+      border-color: rgba(255, 255, 255, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.square {
+      padding: 8px;
+      width: 38px;
+      height: 38px;
+      justify-content: center;
+    }
+
+    /* =========================================================================
+       BOTTOM WEAPON DOCK
+       ========================================================================= */
+    .weapon-dock-wrap {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      max-width: calc(100vw - 16px);
+      pointer-events: auto;
+    }
+
+    .weapon-dock {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(20, 16, 13, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px;
+      padding: 6px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .weapon-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-width: 64px;
+      padding: 7px 10px 6px;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .weapon-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      transform: translateY(-2px);
+    }
+
+    .weapon-btn.active {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.28), rgba(245, 158, 11, 0.12));
+      border-color: var(--accent);
+      color: #fff;
+      transform: translateY(-4px) scale(1.04);
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.3);
+    }
+
+    .weapon-btn svg {
+      width: 26px;
+      height: 26px;
+      display: block;
+    }
+
+    .weapon-name {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .weapon-key {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      font-size: 0.58rem;
+      font-weight: 800;
+      opacity: 0.55;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    /* =========================================================================
+       MODALS & SETUP PANEL
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(12, 10, 8, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90dvh;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xl);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .modal-title-wrap h1,
+    .modal-title-wrap h2 {
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-subtitle {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--panel-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.2);
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 10px 18px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.16s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #1c1917;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.09);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-danger-ghost {
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      padding: 7px 12px;
+      font-size: 0.76rem;
+    }
+
+    .btn-danger-ghost:hover {
+      background: rgba(239, 68, 68, 0.24);
+      color: #fff;
+    }
+
+    /* Settings Row */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .setting-box {
+      background: var(--panel-card);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+    }
+
+    .setting-box label {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .seg-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      padding: 7px 6px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.28);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: #1c1917;
+      border-color: var(--accent);
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
+    }
+
+    /* Upload Dropzone */
+    .upload-zone {
+      border: 2px dashed rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.06);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--accent-hover);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .upload-zone input {
+      display: none;
+    }
+
+    .upload-text {
+      text-align: left;
+    }
+
+    .upload-text strong {
+      display: block;
+      font-size: 0.9rem;
+      color: #fde68a;
+    }
+
+    .upload-text span {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* Target List */
+    .targets-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .targets-header h3 {
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .targets-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .target-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .target-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel-card);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .target-item.no-shoot {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.07);
+    }
+
+    .target-thumb-wrap {
+      position: relative;
+      width: 49px;
+      height: 63px; /* Exact 35:45 passport ratio */
+      border-radius: 6px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 2px solid #b45309;
+      background: #292524;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    .target-item.no-shoot .target-thumb-wrap {
+      border-color: var(--safe);
+    }
+
+    .target-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .target-shield-mini {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      background: var(--safe);
+      color: #052e16;
+      font-size: 0.6rem;
+      font-weight: 900;
+      padding: 1px 4px;
+      border-radius: 4px;
+      display: none;
+    }
+
+    .target-item.no-shoot .target-shield-mini {
+      display: block;
+    }
+
+    .target-controls {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .target-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .target-name-input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      width: 100%;
+      max-width: 170px;
+      padding: 2px 0;
+      outline: none;
+    }
+
+    .target-name-input:focus {
+      border-bottom-color: var(--accent);
+    }
+
+    .target-row-bottom {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pts-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 145px;
+    }
+
+    .pts-control input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .pts-badge {
+      font-size: 0.76rem;
+      font-weight: 800;
+      min-width: 52px;
+      text-align: right;
+      color: #fbbf24;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .target-item.no-shoot .pts-badge {
+      color: #86efac;
+    }
+
+    .preset-pills {
+      display: flex;
+      gap: 4px;
+    }
+
+    .preset-pill {
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .preset-pill:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+    }
+
+    /* Toggle Switch for Do Not Shoot */
+    .noshoot-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(0, 0, 0, 0.3);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .noshoot-toggle.active {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: var(--safe);
+      color: #86efac;
+    }
+
+    .delete-target-btn {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .delete-target-btn:hover {
+      background: rgba(239, 68, 68, 0.32);
+      color: #fff;
+    }
+
+    /* Inline Warning Message Box */
+    .inline-notice {
+      display: none;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .inline-notice.show {
+      display: block;
+    }
+
+    /* Game Over Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--panel-card);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-card .stat-num {
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-card.highlight .stat-num {
+      color: #fbbf24;
+      font-size: 2rem;
+    }
+
+    .stat-card .stat-lbl {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-top: 3px;
+      font-weight: 700;
+    }
+
+    .new-best-banner {
+      display: none;
+      text-align: center;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.15), rgba(245, 158, 11, 0.35), rgba(245, 158, 11, 0.15));
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: #fde68a;
+      padding: 8px;
+      border-radius: var(--radius-sm);
+      font-weight: 800;
+      font-size: 0.86rem;
+      letter-spacing: 0.04em;
+    }
+
+    .new-best-banner.show {
+      display: block;
+    }
+
+    /* Orientation Hint Pill */
+    .orientation-hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* =========================================================================
+       ANIMATIONS & RESPONSIVE BREAKPOINTS
+       ========================================================================= */
+    @keyframes pulseWarn {
+      from { transform: scale(1); }
+      to { transform: scale(1.1); }
+    }
+
+    @media (max-width: 600px) {
+      .hud-top {
+        padding: 8px 10px;
+      }
+      .hud-pill {
+        padding: 5px 10px;
+        gap: 5px;
+      }
+      .hud-label {
+        font-size: 0.6rem;
+      }
+      .hud-value {
+        font-size: 0.92rem;
+      }
+      .icon-btn {
+        padding: 7px 10px;
+        font-size: 0.75rem;
+      }
+      .weapon-btn {
+        min-width: 54px;
+        padding: 6px 6px 5px;
+      }
+      .weapon-btn svg {
+        width: 22px;
+        height: 22px;
+      }
+      .weapon-name {
+        font-size: 0.62rem;
+      }
+      .weapon-key {
+        display: none;
+      }
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+      .preset-pills {
+        display: none;
+      }
+      .modal-body {
+        padding: 12px 14px;
+      }
+      .modal-header, .modal-footer {
+        padding: 12px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Main Fullscreen Game Canvas -->
+    <canvas id="gameCanvas" class="show-cursor"></canvas>
+
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">Score</span>
+          <span id="hudScore" class="hud-value score-val">0</span>
+          <span id="hudCombo" class="combo-badge">x2</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Best</span>
+          <span id="hudBest" class="hud-value">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Time</span>
+          <span id="hudTimer" class="hud-value">60s</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button id="btnOpenSetup" class="icon-btn" title="Manage Targets & Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <path d="M21 15l-5-5L5 21"/>
+          </svg>
+          <span>Targets</span>
+        </button>
+        <button id="btnMute" class="icon-btn square" title="Toggle Sound">
+          <!-- Speaker Icon injected via JS -->
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom Weapon Dock -->
+    <nav class="weapon-dock-wrap" aria-label="Weapon Selector">
+      <div class="weapon-dock" id="weaponDock">
+        <!-- Tomato -->
+        <button class="weapon-btn active" data-weapon="tomato" title="Tomato (1)">
+          <span class="weapon-key">1</span>
+          <svg viewBox="0 0 36 36">
+            <circle cx="18" cy="20" r="12" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+            <ellipse cx="14" cy="16" rx="3.2" ry="2" fill="#fca5a5" opacity="0.7" transform="rotate(-25 14 16)"/>
+            <path d="M18 9 C15 6, 11 8, 12 11 C15 10, 17 11, 18 12 C19 11, 21 10, 24 11 C25 8, 21 6, 18 9Z" fill="#22c55e" stroke="#14532d" stroke-width="1.2"/>
+            <path d="M18 9 L19 5" stroke="#15803d" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span class="weapon-name">Tomato</span>
+        </button>
+
+        <!-- Pie -->
+        <button class="weapon-btn" data-weapon="pie" title="Cream Pie (2)">
+          <span class="weapon-key">2</span>
+          <svg viewBox="0 0 36 36">
+            <path d="M6 21 L10 30 L26 30 L30 21 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M5 21 C5 15, 11 13, 13 13 C14 9, 22 9, 23 13 C25 13, 31 15, 31 21 Z" fill="#fffbeb" stroke="#d6d3d1" stroke-width="1.6"/>
+            <circle cx="18" cy="9.5" r="2.6" fill="#ef4444"/>
+          </svg>
+          <span class="weapon-name">Pie</span>
+        </button>
+
+        <!-- Arrow -->
+        <button class="weapon-btn" data-weapon="arrow" title="Arrow (3)">
+          <span class="weapon-key">3</span>
+          <svg viewBox="0 0 36 36">
+            <line x1="7" y1="29" x2="27" y2="9" stroke="#d97706" stroke-width="3" stroke-linecap="round"/>
+            <polygon points="30,6 21,8 28,15" fill="#94a3b8" stroke="#475569" stroke-width="1.2"/>
+            <path d="M9 27 L4 25 L7 22 L12 24 Z" fill="#ef4444"/>
+            <path d="M9 27 L11 32 L14 29 L12 24 Z" fill="#f87171"/>
+          </svg>
+          <span class="weapon-name">Arrow</span>
+        </button>
+
+        <!-- Gun -->
+        <button class="weapon-btn" data-weapon="gun" title="Arcade Blaster (4)">
+          <span class="weapon-key">4</span>
+          <svg viewBox="0 0 36 36">
+            <rect x="6" y="12" width="23" height="7" rx="2" fill="#94a3b8" stroke="#334155" stroke-width="1.8"/>
+            <rect x="26" y="13.5" width="5" height="4" rx="1" fill="#f59e0b"/>
+            <path d="M12 19 L9 29 L15 29 L18 19 Z" fill="#78350f" stroke="#451a03" stroke-width="1.6" stroke-linejoin="round"/>
+            <circle cx="19" cy="21" r="2.2" fill="none" stroke="#475569" stroke-width="1.6"/>
+          </svg>
+          <span class="weapon-name">Gun</span>
+        </button>
+
+        <!-- Plate -->
+        <button class="weapon-btn" data-weapon="plate" title="Ceramic Plate (5)">
+          <span class="weapon-key">5</span>
+          <svg viewBox="0 0 36 36">
+            <circle cx="18" cy="18" r="13" fill="#f8fafc" stroke="#3b82f6" stroke-width="2.4"/>
+            <circle cx="18" cy="18" r="8.5" fill="none" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="3 2"/>
+            <path d="M12 14 C14 12, 17 11, 20 12" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+          </svg>
+          <span class="weapon-name">Plate</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- =======================================================================
+         SETUP / TARGET MANAGER MODAL
+         ======================================================================= -->
+    <div id="setupModal" class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <h1 id="setupTitle">🎯 Wall Shot Arcade</h1>
+            <p class="modal-subtitle">Upload passport photos, set points &amp; no-shoot targets, then blast away!</p>
+          </div>
+          <button id="btnCloseSetup" class="icon-btn square" title="Resume Game" style="display:none;">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Round & Difficulty Settings -->
+          <div class="settings-grid">
+            <div class="setting-box">
+              <label>Round Duration</label>
+              <div class="seg-group" id="durationSelector">
+                <button class="seg-btn" data-val="30">30s</button>
+                <button class="seg-btn active" data-val="60">60s</button>
+                <button class="seg-btn" data-val="90">90s</button>
+              </div>
+            </div>
+            <div class="setting-box">
+              <label>Speed / Difficulty</label>
+              <div class="seg-group" id="difficultySelector">
+                <button class="seg-btn" data-val="chill">Chill</button>
+                <button class="seg-btn active" data-val="normal">Normal</button>
+                <button class="seg-btn" data-val="chaos">Chaos</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upload Dropzone -->
+          <label class="upload-zone" id="uploadZone">
+            <input type="file" id="photoInput" accept="image/*" multiple />
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <div class="upload-text">
+              <strong>Upload Passport Photos (Multiple Allowed)</strong>
+              <span>Auto-cropped to 35:45 passport frame • Stays 100% in your browser</span>
+            </div>
+          </label>
+
+          <div id="setupNotice" class="inline-notice"></div>
+
+          <!-- Target List -->
+          <div class="targets-header">
+            <h3>Active Wall Targets (<span id="targetCount">4</span>)</h3>
+            <div class="targets-actions">
+              <button id="btnRestoreDefaults" class="btn btn-secondary" style="padding:6px 10px; font-size:0.74rem;">Restore Defaults</button>
+              <button id="btnClearTargets" class="btn btn-danger-ghost">Clear All</button>
+            </div>
+          </div>
+
+          <div id="targetList" class="target-list"></div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="orientation-hint" id="orientationHint">
+            <span>↔️</span> <span>Landscape mode: Horizontal wall tracks</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button id="btnResumeGame" class="btn btn-secondary" style="display:none;">Resume</button>
+            <button id="btnStartGame" class="btn btn-primary">▶ Start Round</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =======================================================================
+         GAME OVER MODAL
+         ======================================================================= -->
+    <div id="gameOverModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+      <div class="modal-card" style="max-width: 460px;">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <h2 id="gameOverTitle">🏆 Time's Up!</h2>
+            <p class="modal-subtitle">Here is your wall-shooting performance</p>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div id="newBestBanner" class="new-best-banner">✨ NEW HIGH SCORE! ✨</div>
+          <div class="stats-grid">
+            <div class="stat-card highlight" style="grid-column: span 2;">
+              <div id="goScore" class="stat-num">0</div>
+              <div class="stat-lbl">Final Score</div>
+            </div>
+            <div class="stat-card">
+              <div id="goHits" class="stat-num">0</div>
+              <div class="stat-lbl">Valid Hits</div>
+            </div>
+            <div class="stat-card">
+              <div id="goAccuracy" class="stat-num">0%</div>
+              <div class="stat-lbl">Accuracy</div>
+            </div>
+            <div class="stat-card">
+              <div id="goMaxCombo" class="stat-num">x1</div>
+              <div class="stat-lbl">Best Combo</div>
+            </div>
+            <div class="stat-card">
+              <div id="goFriendly" class="stat-num">0</div>
+              <div class="stat-lbl">Friendly Oops</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer" style="justify-content: center;">
+          <button id="btnGoSetup" class="btn btn-secondary">🖼 Edit Targets</button>
+          <button id="btnPlayAgain" class="btn btn-primary">↻ Play Again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       WALL SHOT ARCADE — PURE VANILLA JS + CANVAS + WEB AUDIO API
+       ========================================================================= */
+    (() => {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+         1. DOM REFERENCES & STORAGE KEYS
+         ----------------------------------------------------------------------- */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const hudScore = document.getElementById('hudScore');
+      const hudBest = document.getElementById('hudBest');
+      const hudTimer = document.getElementById('hudTimer');
+      const hudCombo = document.getElementById('hudCombo');
+
+      const btnOpenSetup = document.getElementById('btnOpenSetup');
+      const btnCloseSetup = document.getElementById('btnCloseSetup');
+      const btnMute = document.getElementById('btnMute');
+      const weaponDock = document.getElementById('weaponDock');
+
+      const setupModal = document.getElementById('setupModal');
+      const gameOverModal = document.getElementById('gameOverModal');
+      const photoInput = document.getElementById('photoInput');
+      const uploadZone = document.getElementById('uploadZone');
+      const targetListEl = document.getElementById('targetList');
+      const targetCountEl = document.getElementById('targetCount');
+      const setupNotice = document.getElementById('setupNotice');
+      const orientationHint = document.getElementById('orientationHint');
+
+      const btnStartGame = document.getElementById('btnStartGame');
+      const btnResumeGame = document.getElementById('btnResumeGame');
+      const btnRestoreDefaults = document.getElementById('btnRestoreDefaults');
+      const btnClearTargets = document.getElementById('btnClearTargets');
+
+      const btnPlayAgain = document.getElementById('btnPlayAgain');
+      const btnGoSetup = document.getElementById('btnGoSetup');
+
+      const STORAGE_BEST = 'wallShotArcade_bestScore_v1';
+      const STORAGE_MUTE = 'wallShotArcade_muted_v1';
+
+      /* -----------------------------------------------------------------------
+         2. WEB AUDIO API SYNTHESIZER (ZERO EXTERNAL SOUND FILES)
+         ----------------------------------------------------------------------- */
+      const SoundFX = (() => {
+        let audioCtx = null;
+        let muted = localStorage.getItem(STORAGE_MUTE) === 'true';
+
+        function ensureCtx() {
+          if (muted) return null;
+          if (!audioCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) audioCtx = new AudioCtx();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        }
+
+        function createNoiseBuffer(ac, duration) {
+          const sampleRate = ac.sampleRate;
+          const length = Math.floor(sampleRate * duration);
+          const buffer = ac.createBuffer(1, length, sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          return buffer;
+        }
+
+        function playTomatoSplat() {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+
+          // Wet splat noise
+          const noise = ac.createBufferSource();
+          noise.buffer = createNoiseBuffer(ac, 0.22);
+          const filter = ac.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(900, now);
+          filter.frequency.exponentialRampToValueAtTime(240, now + 0.18);
+          filter.Q.value = 1.6;
+
+          const gain = ac.createGain();
+          gain.gain.setValueAtTime(0.45, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+
+          noise.connect(filter).connect(gain).connect(ac.destination);
+          noise.start(now);
+
+          // Squish pop
+          const osc = ac.createOscillator();
+          const oscGain = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(65, now + 0.12);
+          oscGain.gain.setValueAtTime(0.32, now);
+          oscGain.gain.exponentialRampToValueAtTime(0.005, now + 0.13);
+          osc.connect(oscGain).connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        }
+
+        function playPieSplat() {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+
+          // Creamy muffled thud
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(170, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.18);
+          gain.gain.setValueAtTime(0.42, now);
+          gain.gain.exponentialRampToValueAtTime(0.005, now + 0.2);
+          osc.connect(gain).connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.21);
+
+          // Soft cream splosh
+          const noise = ac.createBufferSource();
+          noise.buffer = createNoiseBuffer(ac, 0.2);
+          const lp = ac.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(700, now);
+          const nGain = ac.createGain();
+          nGain.gain.setValueAtTime(0.28, now);
+          nGain.gain.exponentialRampToValueAtTime(0.01, now + 0.19);
+          noise.connect(lp).connect(nGain).connect(ac.destination);
+          noise.start(now);
+
+          // Tin rattle
+          const tin = ac.createOscillator();
+          const tinGain = ac.createGain();
+          tin.type = 'sine';
+          tin.frequency.setValueAtTime(1450, now + 0.05);
+          tin.frequency.exponentialRampToValueAtTime(980, now + 0.24);
+          tinGain.gain.setValueAtTime(0.08, now + 0.05);
+          tinGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          tin.connect(tinGain).connect(ac.destination);
+          tin.start(now + 0.05);
+          tin.stop(now + 0.26);
+        }
+
+        function playArrowTwang() {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+
+          // Woody thud + spring twang
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(115, now + 0.16);
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.005, now + 0.18);
+          osc.connect(gain).connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+
+          const twang = ac.createOscillator();
+          const tGain = ac.createGain();
+          twang.type = 'sine';
+          twang.frequency.setValueAtTime(190, now + 0.02);
+          twang.frequency.linearRampToValueAtTime(255, now + 0.08);
+          twang.frequency.linearRampToValueAtTime(180, now + 0.18);
+          tGain.gain.setValueAtTime(0.14, now + 0.02);
+          tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          twang.connect(tGain).connect(ac.destination);
+          twang.start(now + 0.02);
+          twang.stop(now + 0.23);
+        }
+
+        function playGunShot() {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+
+          // Sharp crack
+          const noise = ac.createBufferSource();
+          noise.buffer = createNoiseBuffer(ac, 0.16);
+          const hp = ac.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 600;
+          const gain = ac.createGain();
+          gain.gain.setValueAtTime(0.5, now);
+          gain.gain.exponentialRampToValueAtTime(0.008, now + 0.15);
+          noise.connect(hp).connect(gain).connect(ac.destination);
+          noise.start(now);
+
+          // Low punch
+          const osc = ac.createOscillator();
+          const oGain = ac.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+          oGain.gain.setValueAtTime(0.35, now);
+          oGain.gain.exponentialRampToValueAtTime(0.005, now + 0.12);
+          osc.connect(oGain).connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        }
+
+        function playPlateShatter() {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+
+          // Ceramic burst noise
+          const noise = ac.createBufferSource();
+          noise.buffer = createNoiseBuffer(ac, 0.24);
+          const hp = ac.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 1800;
+          const nGain = ac.createGain();
+          nGain.gain.setValueAtTime(0.35, now);
+          nGain.gain.exponentialRampToValueAtTime(0.005, now + 0.22);
+          noise.connect(hp).connect(nGain).connect(ac.destination);
+          noise.start(now);
+
+          // High ceramic clinks
+          const freqs = [2100, 2950, 3600, 4400];
+          freqs.forEach((f, idx) => {
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = 'sine';
+            const t = now + idx * 0.025;
+            osc.frequency.setValueAtTime(f + Math.random() * 250, t);
+            g.gain.setValueAtTime(0.11, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+            osc.connect(g).connect(ac.destination);
+            osc.start(t);
+            osc.stop(t + 0.17);
+          });
+        }
+
+        function playThrowWhoosh() {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+          const noise = ac.createBufferSource();
+          noise.buffer = createNoiseBuffer(ac, 0.12);
+          const bp = ac.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(420, now);
+          bp.frequency.exponentialRampToValueAtTime(1100, now + 0.1);
+          const g = ac.createGain();
+          g.gain.setValueAtTime(0.12, now);
+          g.gain.exponentialRampToValueAtTime(0.005, now + 0.11);
+          noise.connect(bp).connect(g).connect(ac.destination);
+          noise.start(now);
+        }
+
+        function playWrongBuzzer() {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+          [150, 118].forEach((freq, i) => {
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = 'sawtooth';
+            const t = now + i * 0.11;
+            osc.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.22, t);
+            g.gain.exponentialRampToValueAtTime(0.005, t + 0.14);
+            osc.connect(g).connect(ac.destination);
+            osc.start(t);
+            osc.stop(t + 0.15);
+          });
+        }
+
+        function playComboChime(mult) {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+          const base = 523.25 * Math.pow(1.12, Math.min(mult, 6));
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(base, now);
+          osc.frequency.exponentialRampToValueAtTime(base * 1.25, now + 0.12);
+          g.gain.setValueAtTime(0.12, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(g).connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        }
+
+        function playGameOverFanfare() {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, idx) => {
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = 'triangle';
+            const t = now + idx * 0.1;
+            osc.frequency.setValueAtTime(n, t);
+            g.gain.setValueAtTime(0.18, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+            osc.connect(g).connect(ac.destination);
+            osc.start(t);
+            osc.stop(t + 0.34);
+          });
+        }
+
+        function isMuted() { return muted; }
+        function toggleMute() {
+          muted = !muted;
+          localStorage.setItem(STORAGE_MUTE, String(muted));
+          return muted;
+        }
+
+        return {
+          playTomatoSplat,
+          playPieSplat,
+          playArrowTwang,
+          playGunShot,
+          playPlateShatter,
+          playThrowWhoosh,
+          playWrongBuzzer,
+          playComboChime,
+          playGameOverFanfare,
+          isMuted,
+          toggleMute
+        };
+      })();
+
+      /* -----------------------------------------------------------------------
+         3. DEFAULT ILLUSTRATED PASSPORT TARGETS (OFFSCREEN CANVAS PORTRAITS)
+         ----------------------------------------------------------------------- */
+      function createIllustratedPortrait(type) {
+        const w = 210, h = 270; // 35:45 passport ratio
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const g = c.getContext('2d');
+
+        // Passport studio backdrop gradient
+        const bgColors = {
+          boss: ['#cbd5e1', '#94a3b8'],
+          thief: ['#e2e8f0', '#cbd5e1'],
+          puppy: ['#dcfce7', '#bbf7d0'],
+          vip: ['#fef3c7', '#fde68a']
+        };
+        const pair = bgColors[type] || ['#e2e8f0', '#cbd5e1'];
+        const grad = g.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, pair[0]);
+        grad.addColorStop(1, pair[1]);
+        g.fillStyle = grad;
+        g.fillRect(0, 0, w, h);
+
+        // Subtle studio vignette
+        const vig = g.createRadialGradient(w / 2, h * 0.42, 30, w / 2, h / 2, 175);
+        vig.addColorStop(0, 'rgba(255,255,255,0.22)');
+        vig.addColorStop(1, 'rgba(0,0,0,0.14)');
+        g.fillStyle = vig;
+        g.fillRect(0, 0, w, h);
+
+        if (type === 'boss') {
+          // Suit & red tie
+          g.fillStyle = '#1e293b';
+          g.beginPath();
+          g.ellipse(w / 2, h + 15, 86, 85, 0, Math.PI, 0);
+          g.fill();
+          g.fillStyle = '#ffffff';
+          g.beginPath();
+          g.moveTo(w / 2 - 22, 195);
+          g.lineTo(w / 2 + 22, 195);
+          g.lineTo(w / 2, 245);
+          g.closePath();
+          g.fill();
+          g.fillStyle = '#dc2626';
+          g.beginPath();
+          g.moveTo(w / 2 - 7, 200);
+          g.lineTo(w / 2 + 7, 200);
+          g.lineTo(w / 2 + 11, 255);
+          g.lineTo(w / 2, 268);
+          g.lineTo(w / 2 - 11, 255);
+          g.closePath();
+          g.fill();
+
+          // Neck & Head
+          g.fillStyle = '#f1c29b';
+          g.fillRect(w / 2 - 18, 165, 36, 36);
+          g.beginPath();
+          g.ellipse(w / 2, 122, 54, 62, 0, 0, Math.PI * 2);
+          g.fill();
+
+          // Balding side hair
+          g.fillStyle = '#475569';
+          g.beginPath();
+          g.arc(w / 2 - 48, 108, 14, 0, Math.PI * 2);
+          g.arc(w / 2 + 48, 108, 14, 0, Math.PI * 2);
+          g.fill();
+
+          // Angry eyebrows
+          g.strokeStyle = '#334155';
+          g.lineWidth = 7;
+          g.lineCap = 'round';
+          g.beginPath();
+          g.moveTo(w / 2 - 36, 98);
+          g.lineTo(w / 2 - 10, 108);
+          g.moveTo(w / 2 + 36, 98);
+          g.lineTo(w / 2 + 10, 108);
+          g.stroke();
+
+          // Eyes
+          g.fillStyle = '#0f172a';
+          g.beginPath();
+          g.arc(w / 2 - 22, 118, 5.5, 0, Math.PI * 2);
+          g.arc(w / 2 + 22, 118, 5.5, 0, Math.PI * 2);
+          g.fill();
+
+          // Grumpy mustache & frown
+          g.fillStyle = '#475569';
+          g.beginPath();
+          g.ellipse(w / 2 - 12, 148, 18, 8, -0.2, 0, Math.PI * 2);
+          g.ellipse(w / 2 + 12, 148, 18, 8, 0.2, 0, Math.PI * 2);
+          g.fill();
+          g.strokeStyle = '#7c2d12';
+          g.lineWidth = 4;
+          g.beginPath();
+          g.arc(w / 2, 174, 16, Math.PI * 1.18, Math.PI * 1.82);
+          g.stroke();
+        } else if (type === 'thief') {
+          // Striped sweater
+          g.fillStyle = '#18181b';
+          g.beginPath();
+          g.ellipse(w / 2, h + 15, 84, 82, 0, Math.PI, 0);
+          g.fill();
+          g.strokeStyle = '#f8fafc';
+          g.lineWidth = 8;
+          for (let y = 205; y < h; y += 20) {
+            g.beginPath();
+            g.moveTo(35, y);
+            g.lineTo(w - 35, y);
+            g.stroke();
+          }
+
+          // Head
+          g.fillStyle = '#f5cba7';
+          g.beginPath();
+          g.ellipse(w / 2, 126, 50, 58, 0, 0, Math.PI * 2);
+          g.fill();
+
+          // Black beanie
+          g.fillStyle = '#27272a';
+          g.beginPath();
+          g.arc(w / 2, 92, 52, Math.PI, 0);
+          g.fill();
+          g.fillRect(w / 2 - 54, 82, 108, 16);
+
+          // Bandit domino mask
+          g.fillStyle = '#09090b';
+          g.beginPath();
+          g.roundRect(w / 2 - 44, 104, 88, 28, 14);
+          g.fill();
+
+          // Sneaky eyes
+          g.fillStyle = '#ffffff';
+          g.beginPath();
+          g.ellipse(w / 2 - 19, 118, 10, 7, 0, 0, Math.PI * 2);
+          g.ellipse(w / 2 + 19, 118, 10, 7, 0, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = '#09090b';
+          g.beginPath();
+          g.arc(w / 2 - 16, 118, 4.5, 0, Math.PI * 2);
+          g.arc(w / 2 + 22, 118, 4.5, 0, Math.PI * 2);
+          g.fill();
+
+          // Smirk
+          g.strokeStyle = '#451a03';
+          g.lineWidth = 4;
+          g.lineCap = 'round';
+          g.beginPath();
+          g.moveTo(w / 2 - 14, 155);
+          g.quadraticCurveTo(w / 2 + 5, 162, w / 2 + 20, 148);
+          g.stroke();
+        } else if (type === 'puppy') {
+          // Cute golden puppy body
+          g.fillStyle = '#d97706';
+          g.beginPath();
+          g.ellipse(w / 2, h + 12, 74, 78, 0, Math.PI, 0);
+          g.fill();
+          // Green collar
+          g.strokeStyle = '#16a34a';
+          g.lineWidth = 12;
+          g.beginPath();
+          g.arc(w / 2, 178, 48, 0.25 * Math.PI, 0.75 * Math.PI);
+          g.stroke();
+          // Gold tag
+          g.fillStyle = '#facc15';
+          g.beginPath();
+          g.arc(w / 2, 224, 9, 0, Math.PI * 2);
+          g.fill();
+
+          // Floppy ears
+          g.fillStyle = '#92400e';
+          g.beginPath();
+          g.ellipse(w / 2 - 54, 128, 22, 46, 0.25, 0, Math.PI * 2);
+          g.ellipse(w / 2 + 54, 128, 22, 46, -0.25, 0, Math.PI * 2);
+          g.fill();
+
+          // Head
+          g.fillStyle = '#f59e0b';
+          g.beginPath();
+          g.ellipse(w / 2, 122, 54, 52, 0, 0, Math.PI * 2);
+          g.fill();
+
+          // Snout
+          g.fillStyle = '#fef3c7';
+          g.beginPath();
+          g.ellipse(w / 2, 142, 28, 22, 0, 0, Math.PI * 2);
+          g.fill();
+
+          // Big shiny puppy eyes
+          g.fillStyle = '#1c1917';
+          g.beginPath();
+          g.arc(w / 2 - 22, 112, 9.5, 0, Math.PI * 2);
+          g.arc(w / 2 + 22, 112, 9.5, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = '#ffffff';
+          g.beginPath();
+          g.arc(w / 2 - 25, 108, 3.5, 0, Math.PI * 2);
+          g.arc(w / 2 + 19, 108, 3.5, 0, Math.PI * 2);
+          g.fill();
+
+          // Nose & happy tongue
+          g.fillStyle = '#1c1917';
+          g.beginPath();
+          g.ellipse(w / 2, 134, 11, 8, 0, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = '#fb7185';
+          g.beginPath();
+          g.ellipse(w / 2, 156, 9, 11, 0, 0, Math.PI * 2);
+          g.fill();
+        } else if (type === 'vip') {
+          // Royal purple jacket
+          g.fillStyle = '#581c87';
+          g.beginPath();
+          g.ellipse(w / 2, h + 18, 86, 86, 0, Math.PI, 0);
+          g.fill();
+          g.fillStyle = '#facc15';
+          g.beginPath();
+          g.moveTo(w / 2 - 18, 200);
+          g.lineTo(w / 2 + 18, 200);
+          g.lineTo(w / 2, 248);
+          g.closePath();
+          g.fill();
+
+          // Head
+          g.fillStyle = '#f6c8a4';
+          g.beginPath();
+          g.ellipse(w / 2, 132, 50, 56, 0, 0, Math.PI * 2);
+          g.fill();
+
+          // Golden Crown
+          g.fillStyle = '#f59e0b';
+          g.strokeStyle = '#b45309';
+          g.lineWidth = 3;
+          g.beginPath();
+          g.moveTo(w / 2 - 42, 86);
+          g.lineTo(w / 2 - 48, 44);
+          g.lineTo(w / 2 - 20, 66);
+          g.lineTo(w / 2, 34);
+          g.lineTo(w / 2 + 20, 66);
+          g.lineTo(w / 2 + 48, 44);
+          g.lineTo(w / 2 + 42, 86);
+          g.closePath();
+          g.fill();
+          g.stroke();
+
+          // Cool shades
+          g.fillStyle = '#0f172a';
+          g.beginPath();
+          g.roundRect(w / 2 - 40, 112, 34, 22, 6);
+          g.roundRect(w / 2 + 6, 112, 34, 22, 6);
+          g.fill();
+          g.fillRect(w / 2 - 8, 119, 16, 4);
+          g.strokeStyle = '#fde047';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(w / 2 - 34, 118);
+          g.lineTo(w / 2 - 22, 128);
+          g.moveTo(w / 2 + 12, 118);
+          g.lineTo(w / 2 + 24, 128);
+          g.stroke();
+
+          // Big grin
+          g.fillStyle = '#ffffff';
+          g.beginPath();
+          g.arc(w / 2, 152, 20, 0, Math.PI);
+          g.closePath();
+          g.fill();
+        }
+
+        const img = new Image();
+        img.src = c.toDataURL('image/png');
+        return img;
+      }
+
+      /* -----------------------------------------------------------------------
+         4. GAME STATE & CONFIGURATION
+         ----------------------------------------------------------------------- */
+      let nextTargetDefId = 1;
+      let targetCatalog = [];
+
+      function buildDefaultCatalog() {
+        return [
+          {
+            id: nextTargetDefId++,
+            name: 'Grumpy Boss',
+            points: 30,
+            noShoot: false,
+            img: createIllustratedPortrait('boss')
+          },
+          {
+            id: nextTargetDefId++,
+            name: 'Sneaky Thief',
+            points: 50,
+            noShoot: false,
+            img: createIllustratedPortrait('thief')
+          },
+          {
+            id: nextTargetDefId++,
+            name: 'Cute Puppy',
+            points: 40,
+            noShoot: true,
+            img: createIllustratedPortrait('puppy')
+          },
+          {
+            id: nextTargetDefId++,
+            name: 'Golden VIP',
+            points: 100,
+            noShoot: false,
+            img: createIllustratedPortrait('vip')
+          }
+        ];
+      }
+
+      targetCatalog = buildDefaultCatalog();
+
+      const WEAPONS = {
+        tomato: { id: 'tomato', name: 'Tomato', flightTime: 0.24, hitscan: false, arcHeight: 65, color: '#ef4444' },
+        pie:    { id: 'pie',    name: 'Pie',    flightTime: 0.27, hitscan: false, arcHeight: 55, color: '#fffbeb' },
+        arrow:  { id: 'arrow',  name: 'Arrow',  flightTime: 0.13, hitscan: false, arcHeight: 16, color: '#d97706' },
+        gun:    { id: 'gun',    name: 'Gun',    flightTime: 0.0,  hitscan: true,  arcHeight: 0,  color: '#f59e0b' },
+        plate:  { id: 'plate',  name: 'Plate',  flightTime: 0.21, hitscan: false, arcHeight: 34, color: '#3b82f6' }
+      };
+
+      const DIFFICULTIES = {
+        chill:  { speedMult: 0.72, spawnRate: 1.15, maxActive: 4, dirChangeChance: 0.002 },
+        normal: { speedMult: 1.05, spawnRate: 1.0,  maxActive: 5, dirChangeChance: 0.005 },
+        chaos:  { speedMult: 1.55, spawnRate: 0.78, maxActive: 7, dirChangeChance: 0.012 }
+      };
+
+      const state = {
+        mode: 'setup', // 'setup' | 'playing' | 'paused' | 'gameover'
+        roundDuration: 60,
+        difficulty: 'normal',
+        selectedWeapon: 'tomato',
+
+        score: 0,
+        bestScore: parseInt(localStorage.getItem(STORAGE_BEST) || '0', 10) || 0,
+        timeLeft: 60,
+        combo: 0,
+        maxCombo: 1,
+        shotsFired: 0,
+        validHits: 0,
+        friendlyHits: 0,
+
+        width: window.innerWidth,
+        height: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+        isPortrait: window.innerHeight > window.innerWidth,
+        tracks: [],
+
+        // Entities
+        targets: [],
+        projectiles: [],
+        particles: [],
+        wallDecals: [],
+        popups: [],
+        muzzleFlashes: [],
+
+        // Pointer & Screen Juice
+        pointerX: window.innerWidth / 2,
+        pointerY: window.innerHeight / 2,
+        pointerActive: false,
+        isTouchDevice: false,
+        touchReticleTimer: 0,
+        shakeTime: 0,
+        shakeMag: 0,
+        flashOverlay: 0,
+        flashColor: 'rgba(239,68,68,0.35)',
+        spawnTimer: 0
+      };
+
+      hudBest.textContent = state.bestScore;
+
+      /* -----------------------------------------------------------------------
+         5. CANVAS RESIZING & TRACK LAYOUT (LANDSCAPE VS PORTRAIT)
+         ----------------------------------------------------------------------- */
+      function computeTracks() {
+        const w = state.width;
+        const h = state.height;
+        state.isPortrait = h > w;
+
+        const topSafe = 74;
+        const bottomSafe = 96;
+        const usableH = Math.max(200, h - topSafe - bottomSafe);
+        const usableW = Math.max(200, w - 40);
+
+        state.tracks = [];
+
+        if (!state.isPortrait) {
+          // Landscape: Horizontal rails
+          const count = h > 540 ? 3 : 2;
+          for (let i = 0; i < count; i++) {
+            const frac = (i + 0.5) / count;
+            const y = topSafe + frac * usableH;
+            state.tracks.push({
+              index: i,
+              orientation: 'horizontal',
+              pos: y,
+              baseSpeed: 105 + i * 32
+            });
+          }
+          orientationHint.innerHTML = '<span>↔️</span> <span>Landscape: Targets glide horizontally</span>';
+        } else {
+          // Portrait / Mobile: Vertical tracks
+          const count = w > 520 ? 3 : 2;
+          for (let i = 0; i < count; i++) {
+            const frac = (i + 0.5) / count;
+            const x = 20 + frac * usableW;
+            state.tracks.push({
+              index: i,
+              orientation: 'vertical',
+              pos: x,
+              baseSpeed: 95 + i * 28
+            });
+          }
+          orientationHint.innerHTML = '<span>↕️</span> <span>Portrait: Targets glide vertically</span>';
+        }
+      }
+
+      function resizeCanvas() {
+        state.width = window.innerWidth;
+        state.height = window.innerHeight;
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(state.width * state.dpr);
+        canvas.height = Math.floor(state.height * state.dpr);
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+        const prevPortrait = state.isPortrait;
+        computeTracks();
+
+        // Re-align existing active targets onto valid tracks
+        state.targets.forEach((t) => {
+          const track = state.tracks[t.trackIndex % state.tracks.length];
+          t.trackIndex = track.index;
+          if (prevPortrait !== state.isPortrait) {
+            if (state.isPortrait) {
+              t.x = track.pos;
+              t.y = Math.min(state.height - 120, Math.max(100, t.y));
+            } else {
+              t.y = track.pos;
+              t.x = Math.min(state.width - 80, Math.max(80, t.x));
+            }
+          } else {
+            if (state.isPortrait) t.x = track.pos;
+            else t.y = track.pos;
+          }
+        });
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      /* -----------------------------------------------------------------------
+         6. SETUP UI & MULTI-PHOTO UPLOAD LOGIC
+         ----------------------------------------------------------------------- */
+      function showNotice(msg) {
+        if (!msg) {
+          setupNotice.classList.remove('show');
+          setupNotice.textContent = '';
+          return;
+        }
+        setupNotice.textContent = msg;
+        setupNotice.classList.add('show');
+      }
+
+      function renderTargetManager() {
+        targetCountEl.textContent = targetCatalog.length;
+        targetListEl.innerHTML = '';
+
+        if (targetCatalog.length === 0) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'text-align:center; padding:18px; color:var(--text-muted); font-size:0.84rem; border:1px dashed rgba(255,255,255,0.14); border-radius:12px;';
+          empty.textContent = 'No targets yet. Upload photos above or click "Restore Defaults".';
+          targetListEl.appendChild(empty);
+          return;
+        }
+
+        targetCatalog.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'target-item' + (item.noShoot ? ' no-shoot' : '');
+
+          // Passport thumbnail
+          const thumbWrap = document.createElement('div');
+          thumbWrap.className = 'target-thumb-wrap';
+          const thumb = document.createElement('img');
+          thumb.className = 'target-thumb';
+          thumb.src = item.img.src;
+          thumb.alt = item.name;
+          const shieldMini = document.createElement('span');
+          shieldMini.className = 'target-shield-mini';
+          shieldMini.textContent = 'SAFE';
+          thumbWrap.appendChild(thumb);
+          thumbWrap.appendChild(shieldMini);
+
+          // Controls column
+          const controls = document.createElement('div');
+          controls.className = 'target-controls';
+
+          // Top row: Name + No-Shoot toggle
+          const rowTop = document.createElement('div');
+          rowTop.className = 'target-row-top';
+
+          const nameInput = document.createElement('input');
+          nameInput.type = 'text';
+          nameInput.className = 'target-name-input';
+          nameInput.value = item.name;
+          nameInput.maxLength = 22;
+          nameInput.addEventListener('input', (e) => {
+            item.name = e.target.value;
+          });
+
+          const noShootBtn = document.createElement('button');
+          noShootBtn.type = 'button';
+          noShootBtn.className = 'noshoot-toggle' + (item.noShoot ? ' active' : '');
+          noShootBtn.innerHTML = item.noShoot ? '🛡️ Do Not Shoot' : '🎯 Shoot Target';
+          noShootBtn.addEventListener('click', () => {
+            item.noShoot = !item.noShoot;
+            renderTargetManager();
+          });
+
+          rowTop.appendChild(nameInput);
+          rowTop.appendChild(noShootBtn);
+
+          // Bottom row: Points slider + Quick presets
+          const rowBottom = document.createElement('div');
+          rowBottom.className = 'target-row-bottom';
+
+          const ptsCtrl = document.createElement('div');
+          ptsCtrl.className = 'pts-control';
+
+          const slider = document.createElement('input');
+          slider.type = 'range';
+          slider.min = '10';
+          slider.max = '100';
+          slider.step = '5';
+          slider.value = String(item.points);
+
+          const ptsBadge = document.createElement('span');
+          ptsBadge.className = 'pts-badge';
+          ptsBadge.textContent = item.noShoot ? `-${item.points} pts` : `+${item.points} pts`;
+
+          slider.addEventListener('input', (e) => {
+            item.points = parseInt(e.target.value, 10);
+            ptsBadge.textContent = item.noShoot ? `-${item.points} pts` : `+${item.points} pts`;
+          });
+
+          ptsCtrl.appendChild(slider);
+          ptsCtrl.appendChild(ptsBadge);
+
+          const presets = document.createElement('div');
+          presets.className = 'preset-pills';
+          [10, 25, 50, 100].forEach((val) => {
+            const p = document.createElement('button');
+            p.type = 'button';
+            p.className = 'preset-pill';
+            p.textContent = val;
+            p.addEventListener('click', () => {
+              item.points = val;
+              slider.value = String(val);
+              ptsBadge.textContent = item.noShoot ? `-${val} pts` : `+${val} pts`;
+            });
+            presets.appendChild(p);
+          });
+
+          rowBottom.appendChild(ptsCtrl);
+          rowBottom.appendChild(presets);
+
+          controls.appendChild(rowTop);
+          controls.appendChild(rowBottom);
+
+          // Delete button
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'delete-target-btn';
+          delBtn.title = 'Remove target';
+          delBtn.innerHTML = '✕';
+          delBtn.addEventListener('click', () => {
+            targetCatalog = targetCatalog.filter((t) => t.id !== item.id);
+            renderTargetManager();
+          });
+
+          row.appendChild(thumbWrap);
+          row.appendChild(controls);
+          row.appendChild(delBtn);
+          targetListEl.appendChild(row);
+        });
+      }
+
+      function handleUploadedFiles(fileList) {
+        showNotice('');
+        const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'));
+        if (files.length === 0) return;
+
+        files.forEach((file) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              const cleanName = file.name.replace(/\.[^/.]+$/, '').slice(0, 18) || 'Photo Target';
+              targetCatalog.unshift({
+                id: nextTargetDefId++,
+                name: cleanName,
+                points: 50,
+                noShoot: false,
+                img
+              });
+              renderTargetManager();
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      photoInput.addEventListener('change', (e) => {
+        handleUploadedFiles(e.target.files);
+        photoInput.value = '';
+      });
+
+      uploadZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadZone.classList.add('dragover');
+      });
+      uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+      uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove('dragover');
+        handleUploadedFiles(e.dataTransfer.files);
+      });
+
+      btnRestoreDefaults.addEventListener('click', () => {
+        showNotice('');
+        const defaults = buildDefaultCatalog();
+        targetCatalog = [...defaults, ...targetCatalog];
+        renderTargetManager();
+      });
+
+      btnClearTargets.addEventListener('click', () => {
+        targetCatalog = [];
+        renderTargetManager();
+      });
+
+      // Duration & Difficulty Segmented Controls
+      document.getElementById('durationSelector').addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        document.querySelectorAll('#durationSelector .seg-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.roundDuration = parseInt(btn.dataset.val, 10);
+      });
+
+      document.getElementById('difficultySelector').addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        document.querySelectorAll('#difficultySelector .seg-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.difficulty = btn.dataset.val;
+      });
+
+      // Weapon Selection
+      function selectWeapon(id) {
+        if (!WEAPONS[id]) return;
+        state.selectedWeapon = id;
+        document.querySelectorAll('.weapon-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.weapon === id);
+        });
+      }
+
+      weaponDock.addEventListener('click', (e) => {
+        const btn = e.target.closest('.weapon-btn');
+        if (btn) selectWeapon(btn.dataset.weapon);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        const map = { '1': 'tomato', '2': 'pie', '3': 'arrow', '4': 'gun', '5': 'plate' };
+        if (map[e.key]) selectWeapon(map[e.key]);
+        if (e.key === 'Escape' && state.mode === 'playing') {
+          openSetupModal(true);
+        }
+      });
+
+      // Mute toggle button
+      function updateMuteIcon() {
+        const muted = SoundFX.isMuted();
+        btnMute.innerHTML = muted
+          ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`
+          : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+      }
+      updateMuteIcon();
+      btnMute.addEventListener('click', () => {
+        SoundFX.toggleMute();
+        updateMuteIcon();
+      });
+
+      /* -----------------------------------------------------------------------
+         7. GAME FLOW CONTROLS (START, PAUSE, RESUME, GAME OVER)
+         ----------------------------------------------------------------------- */
+      function openSetupModal(canResume = false) {
+        if (state.mode === 'playing') state.mode = 'paused';
+        canvas.classList.add('show-cursor');
+        showNotice('');
+        renderTargetManager();
+        btnResumeGame.style.display = canResume ? 'inline-flex' : 'none';
+        btnCloseSetup.style.display = canResume ? 'inline-flex' : 'none';
+        btnStartGame.textContent = canResume ? '↻ Restart Round' : '▶ Start Round';
+        gameOverModal.classList.remove('open');
+        setupModal.classList.add('open');
+      }
+
+      function closeSetupAndResume() {
+        if (targetCatalog.length === 0) {
+          showNotice('Add at least one photo target before playing!');
+          return;
+        }
+        setupModal.classList.remove('open');
+        state.mode = 'playing';
+        canvas.classList.remove('show-cursor');
+      }
+
+      function startNewRound() {
+        if (targetCatalog.length === 0) {
+          showNotice('Please upload at least one photo or click "Restore Defaults" first.');
+          return;
+        }
+        const hasShootable = targetCatalog.some((t) => !t.noShoot);
+        if (!hasShootable) {
+          showNotice('At least one target should be shootable (toggle off "Do Not Shoot" on one target).');
+          return;
+        }
+
+        setupModal.classList.remove('open');
+        gameOverModal.classList.remove('open');
+        canvas.classList.remove('show-cursor');
+
+        state.mode = 'playing';
+        state.score = 0;
+        state.timeLeft = state.roundDuration;
+        state.combo = 0;
+        state.maxCombo = 1;
+        state.shotsFired = 0;
+        state.validHits = 0;
+        state.friendlyHits = 0;
+        state.targets = [];
+        state.projectiles = [];
+        state.particles = [];
+        state.wallDecals = [];
+        state.popups = [];
+        state.muzzleFlashes = [];
+        state.spawnTimer = 0.2;
+
+        updateHUD();
+
+        // Spawn initial wave
+        const initialCount = Math.min(state.tracks.length + 1, DIFFICULTIES[state.difficulty].maxActive);
+        for (let i = 0; i < initialCount; i++) {
+          spawnTarget(i % state.tracks.length, true);
+        }
+      }
+
+      function endRound() {
+        state.mode = 'gameover';
+        canvas.classList.add('show-cursor');
+        SoundFX.playGameOverFanfare();
+
+        let isNewBest = false;
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          localStorage.setItem(STORAGE_BEST, String(state.bestScore));
+          isNewBest = true;
+        }
+        updateHUD();
+
+        const acc = state.shotsFired > 0 ? Math.round((state.validHits / state.shotsFired) * 100) : 0;
+        document.getElementById('goScore').textContent = state.score;
+        document.getElementById('goHits').textContent = state.validHits;
+        document.getElementById('goAccuracy').textContent = acc + '%';
+        document.getElementById('goMaxCombo').textContent = 'x' + state.maxCombo;
+        document.getElementById('goFriendly').textContent = state.friendlyHits;
+        document.getElementById('newBestBanner').classList.toggle('show', isNewBest && state.score > 0);
+
+        gameOverModal.classList.add('open');
+      }
+
+      function updateHUD() {
+        hudScore.textContent = state.score;
+        hudBest.textContent = state.bestScore;
+        const secs = Math.max(0, Math.ceil(state.timeLeft));
+        hudTimer.textContent = secs + 's';
+        hudTimer.classList.toggle('timer-low', state.mode === 'playing' && secs <= 10);
+
+        const mult = getComboMultiplier();
+        if (mult > 1) {
+          hudCombo.textContent = 'x' + mult;
+          hudCombo.classList.add('active');
+        } else {
+          hudCombo.classList.remove('active');
+        }
+      }
+
+      function getComboMultiplier() {
+        if (state.combo < 2) return 1;
+        return Math.min(5, 1 + Math.floor(state.combo / 2));
+      }
+
+      btnOpenSetup.addEventListener('click', () => openSetupModal(state.mode === 'playing' || state.mode === 'paused'));
+      btnCloseSetup.addEventListener('click', closeSetupAndResume);
+      btnResumeGame.addEventListener('click', closeSetupAndResume);
+      btnStartGame.addEventListener('click', startNewRound);
+      btnPlayAgain.addEventListener('click', startNewRound);
+      btnGoSetup.addEventListener('click', () => openSetupModal(false));
+
+      renderTargetManager();
+
+      /* -----------------------------------------------------------------------
+         8. TARGET SPAWNING & MOVEMENT
+         ----------------------------------------------------------------------- */
+      function getFrameDimensions() {
+        const minDim = Math.min(state.width, state.height);
+        // Passport aspect ratio 35 : 45
+        const frameW = Math.max(70, Math.min(106, minDim * 0.165));
+        const frameH = frameW * (45 / 35);
+        return { frameW, frameH };
+      }
+
+      function spawnTarget(forcedTrackIdx = null, randomMidPosition = false) {
+        if (targetCatalog.length === 0 || state.tracks.length === 0) return;
+
+        const diff = DIFFICULTIES[state.difficulty];
+        const trackIdx = forcedTrackIdx !== null
+          ? forcedTrackIdx
+          : Math.floor(Math.random() * state.tracks.length);
+        const track = state.tracks[trackIdx];
+        const { frameW, frameH } = getFrameDimensions();
+
+        // Pick a target definition from catalog
+        const def = targetCatalog[Math.floor(Math.random() * targetCatalog.length)];
+
+        // Speed scaled by difficulty & slight bonus speed for high-point targets
+        const pointBoost = def.noShoot ? 1.0 : 0.92 + (def.points / 100) * 0.35;
+        const speed = (track.baseSpeed + Math.random() * 55) * diff.speedMult * pointBoost;
+        const dir = Math.random() < 0.5 ? 1 : -1;
+
+        let x, y;
+        if (track.orientation === 'horizontal') {
+          y = track.pos;
+          if (randomMidPosition) {
+            x = frameW + Math.random() * (state.width - frameW * 2);
+          } else {
+            x = dir === 1 ? -frameW * 0.8 : state.width + frameW * 0.8;
+          }
+        } else {
+          x = track.pos;
+          if (randomMidPosition) {
+            y = 120 + Math.random() * (state.height - 260);
+          } else {
+            y = dir === 1 ? -frameH * 0.8 : state.height + frameH * 0.8;
+          }
+        }
+
+        // Prevent immediate overlap on same track
+        const tooClose = state.targets.some((other) => {
+          if (other.trackIndex !== trackIdx) return false;
+          const dist = track.orientation === 'horizontal'
+            ? Math.abs(other.x - x)
+            : Math.abs(other.y - y);
+          return dist < Math.max(frameW, frameH) * 1.15;
+        });
+        if (tooClose && !randomMidPosition) return;
+
+        state.targets.push({
+          uid: Math.random().toString(36).slice(2),
+          def,
+          trackIndex: trackIdx,
+          x,
+          y,
+          w: frameW,
+          h: frameH,
+          dir,
+          speed,
+          bobPhase: Math.random() * Math.PI * 2,
+          bobAmp: 4 + Math.random() * 6,
+          tilt: 0,
+          hitRecoil: 0,
+          hitFlash: 0,
+          popScale: 0.1,
+          decals: []
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         9. SHOOTING, PROJECTILES & IMPACT PHYSICS
+         ----------------------------------------------------------------------- */
+      function fireAt(tx, ty) {
+        if (state.mode !== 'playing') return;
+        const weapon = WEAPONS[state.selectedWeapon];
+        state.shotsFired++;
+
+        if (weapon.hitscan) {
+          // Instant Gun Shot
+          SoundFX.playGunShot();
+          state.muzzleFlashes.push({
+            x: tx,
+            y: ty,
+            life: 0.11,
+            maxLife: 0.11
+          });
+          triggerShake(0.12, 5);
+          resolveImpact(tx, ty, weapon.id);
+        } else {
+          // Projectile in flight
+          SoundFX.playThrowWhoosh();
+          const startX = state.width * 0.5 + (tx - state.width * 0.5) * 0.25;
+          const startY = state.height - 65;
+
+          state.projectiles.push({
+            weaponId: weapon.id,
+            startX,
+            startY,
+            targetX: tx,
+            targetY: ty,
+            x: startX,
+            y: startY,
+            elapsed: 0,
+            duration: weapon.flightTime,
+            arcHeight: weapon.arcHeight,
+            rotation: Math.atan2(ty - startY, tx - startX),
+            spin: weapon.id === 'plate' ? 22 : (weapon.id === 'pie' ? 8 : 12)
+          });
+        }
+      }
+
+      function resolveImpact(ix, iy, weaponId) {
+        // Sound by weapon
+        if (weaponId === 'tomato') SoundFX.playTomatoSplat();
+        else if (weaponId === 'pie') SoundFX.playPieSplat();
+        else if (weaponId === 'arrow') SoundFX.playArrowTwang();
+        else if (weaponId === 'plate') SoundFX.playPlateShatter();
+
+        // Check targets from top-most to bottom-most
+        let hitTarget = null;
+        for (let i = state.targets.length - 1; i >= 0; i--) {
+          const t = state.targets[i];
+          const pad = 10; // generous arcade hitbox
+          if (
+            ix >= t.x - t.w / 2 - pad &&
+            ix <= t.x + t.w / 2 + pad &&
+            iy >= t.y - t.h / 2 - pad &&
+            iy <= t.y + t.h / 2 + pad
+          ) {
+            hitTarget = t;
+            break;
+          }
+        }
+
+        // Spawn impact particles
+        spawnImpactParticles(ix, iy, weaponId, !!hitTarget);
+
+        // Create decal object
+        const decal = createDecal(weaponId, hitTarget ? ix - hitTarget.x : ix, hitTarget ? iy - hitTarget.y : iy);
+
+        if (hitTarget) {
+          // Attach decal to the moving frame
+          hitTarget.decals.push(decal);
+          if (hitTarget.decals.length > 6) hitTarget.decals.shift();
+
+          hitTarget.hitRecoil = 1.0;
+          hitTarget.hitFlash = 1.0;
+          hitTarget.tilt = (ix < hitTarget.x ? -1 : 1) * 0.22;
+
+          if (hitTarget.def.noShoot) {
+            // Penalty! Hit a friendly / Do Not Shoot target
+            state.friendlyHits++;
+            state.combo = 0;
+            const penalty = hitTarget.def.points;
+            state.score = Math.max(0, state.score - penalty);
+            SoundFX.playWrongBuzzer();
+            triggerShake(0.28, 12);
+            state.flashColor = 'rgba(239, 68, 68, 0.34)';
+            state.flashOverlay = 1.0;
+
+            state.popups.push({
+              x: ix,
+              y: iy - 14,
+              text: `-${penalty} OOPS!`,
+              color: '#f87171',
+              scale: 1.25,
+              life: 1.1,
+              maxLife: 1.1
+            });
+          } else {
+            // Valid Hit!
+            state.validHits++;
+            state.combo++;
+            const mult = getComboMultiplier();
+            if (mult > state.maxCombo) state.maxCombo = mult;
+
+            const earned = hitTarget.def.points * mult;
+            state.score += earned;
+
+            if (mult >= 2) SoundFX.playComboChime(mult);
+            triggerShake(0.14, weaponId === 'plate' ? 9 : 6);
+
+            const label = mult > 1 ? `+${earned} (x${mult}!)` : `+${earned}`;
+            state.popups.push({
+              x: ix,
+              y: iy - 16,
+              text: label,
+              color: mult >= 3 ? '#fde047' : '#4ade80',
+              scale: mult >= 2 ? 1.2 : 1.0,
+              life: 0.95,
+              maxLife: 0.95
+            });
+          }
+          updateHUD();
+        } else {
+          // Missed — stick decal to the room wall and reset combo
+          state.combo = 0;
+          updateHUD();
+          state.wallDecals.push(decal);
+          if (state.wallDecals.length > 24) state.wallDecals.shift();
+        }
+      }
+
+      function createDecal(weaponId, x, y) {
+        const seed = Math.random() * 1000;
+        const blobs = [];
+        if (weaponId === 'tomato' || weaponId === 'pie') {
+          const count = weaponId === 'tomato' ? 8 : 10;
+          for (let i = 0; i < count; i++) {
+            const ang = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+            const dist = (weaponId === 'pie' ? 14 : 11) + Math.random() * 14;
+            blobs.push({
+              dx: Math.cos(ang) * dist,
+              dy: Math.sin(ang) * dist,
+              r: 5 + Math.random() * (weaponId === 'pie' ? 10 : 7)
+            });
+          }
+        }
+        return {
+          weaponId,
+          x,
+          y,
+          seed,
+          blobs,
+          wobble: 1.0,
+          angle: (Math.random() - 0.5) * 0.45,
+          life: 6.5,
+          maxLife: 6.5
+        };
+      }
+
+      function spawnImpactParticles(x, y, weaponId, isHit) {
+        if (weaponId === 'tomato') {
+          for (let i = 0; i < 16; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 60 + Math.random() * 190;
+            state.particles.push({
+              x, y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 45,
+              size: 3 + Math.random() * 5,
+              color: i % 5 === 0 ? '#fde047' : '#ef4444',
+              gravity: 420,
+              life: 0.55 + Math.random() * 0.3,
+              maxLife: 0.85,
+              shape: 'circle'
+            });
+          }
+        } else if (weaponId === 'pie') {
+          for (let i = 0; i < 18; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 50 + Math.random() * 170;
+            state.particles.push({
+              x, y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 60,
+              size: 5 + Math.random() * 7,
+              color: i === 0 ? '#ef4444' : '#fffbeb',
+              gravity: 340,
+              life: 0.6 + Math.random() * 0.35,
+              maxLife: 0.95,
+              shape: 'circle'
+            });
+          }
+          // Bouncing pie tin
+          state.particles.push({
+            x, y,
+            vx: (Math.random() < 0.5 ? -1 : 1) * (90 + Math.random() * 80),
+            vy: -190,
+            size: 15,
+            color: '#cbd5e1',
+            gravity: 540,
+            life: 0.9,
+            maxLife: 0.9,
+            rot: 0,
+            vrot: 14,
+            shape: 'tin'
+          });
+        } else if (weaponId === 'arrow') {
+          for (let i = 0; i < 8; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 40 + Math.random() * 110;
+            state.particles.push({
+              x, y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 30,
+              size: 3 + Math.random() * 3,
+              color: isHit ? '#d97706' : '#e7e5e4',
+              gravity: 300,
+              life: 0.4 + Math.random() * 0.25,
+              maxLife: 0.65,
+              shape: 'shard',
+              rot: Math.random() * 6,
+              vrot: 10
+            });
+          }
+        } else if (weaponId === 'gun') {
+          // Smoke puffs + sparks
+          for (let i = 0; i < 10; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 30 + Math.random() * 130;
+            state.particles.push({
+              x, y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 40,
+              size: i < 5 ? 7 + Math.random() * 8 : 2.5,
+              color: i < 5 ? 'rgba(226, 232, 240, 0.55)' : '#fbbf24',
+              gravity: i < 5 ? -60 : 280,
+              life: 0.35 + Math.random() * 0.35,
+              maxLife: 0.7,
+              shape: 'circle'
+            });
+          }
+        } else if (weaponId === 'plate') {
+          // Shattering ceramic shards
+          for (let i = 0; i < 18; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 90 + Math.random() * 240;
+            state.particles.push({
+              x, y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 90,
+              size: 5 + Math.random() * 7,
+              color: i % 3 === 0 ? '#3b82f6' : '#f8fafc',
+              gravity: 560,
+              life: 0.65 + Math.random() * 0.4,
+              maxLife: 1.05,
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 24,
+              shape: 'shard'
+            });
+          }
+        }
+      }
+
+      function triggerShake(duration, mag) {
+        state.shakeTime = Math.max(state.shakeTime, duration);
+        state.shakeMag = Math.max(state.shakeMag, mag);
+      }
+
+      /* -----------------------------------------------------------------------
+         10. POINTER & TOUCH INPUT HANDLERS
+         ----------------------------------------------------------------------- */
+      function getCanvasPos(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      }
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        const pos = getCanvasPos(e.clientX, e.clientY);
+        state.pointerX = pos.x;
+        state.pointerY = pos.y;
+        state.pointerActive = true;
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        state.pointerActive = false;
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.mode !== 'playing') return;
+        e.preventDefault();
+        const pos = getCanvasPos(e.clientX, e.clientY);
+        state.pointerX = pos.x;
+        state.pointerY = pos.y;
+
+        if (e.pointerType === 'touch') {
+          state.isTouchDevice = true;
+          state.touchReticleTimer = 0.25;
+        } else {
+          state.pointerActive = true;
+        }
+        fireAt(pos.x, pos.y);
+      });
+
+      /* -----------------------------------------------------------------------
+         11. RENDERING FUNCTIONS (ROOM WALL, TRACKS, TARGETS, DECALS, WEAPONS)
+         ----------------------------------------------------------------------- */
+      function drawRoomWall() {
+        const w = state.width;
+        const h = state.height;
+
+        // Warm painted living-room / arcade wall gradient
+        const wallGrad = ctx.createLinearGradient(0, 0, 0, h);
+        wallGrad.addColorStop(0, '#e8dcc8');
+        wallGrad.addColorStop(0.55, '#dfd0b8');
+        wallGrad.addColorStop(1, '#cbb698');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle wallpaper vertical stripe texture
+        ctx.fillStyle = 'rgba(130, 100, 68, 0.045)';
+        const stripeW = 36;
+        for (let x = 0; x < w; x += stripeW * 2) {
+          ctx.fillRect(x, 0, stripeW, h);
+        }
+
+        // Crown molding at top
+        ctx.fillStyle = '#f5efe6';
+        ctx.fillRect(0, 0, w, 16);
+        ctx.fillStyle = '#c5b49b';
+        ctx.fillRect(0, 16, w, 4);
+
+        // Wainscoting & Chair Rail at bottom 22%
+        const wainscotY = h * 0.78;
+        ctx.fillStyle = '#c7b59d';
+        ctx.fillRect(0, wainscotY, w, h - wainscotY);
+
+        // Recessed wainscoting panels
+        const panelCount = Math.max(3, Math.floor(w / 140));
+        const panelGap = 16;
+        const panelW = (w - panelGap * (panelCount + 1)) / panelCount;
+        ctx.strokeStyle = 'rgba(110, 88, 64, 0.25)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < panelCount; i++) {
+          const px = panelGap + i * (panelW + panelGap);
+          ctx.strokeRect(px, wainscotY + 18, panelW, h - wainscotY - 38);
+        }
+
+        // Chair rail trim
+        ctx.fillStyle = '#f3ece1';
+        ctx.fillRect(0, wainscotY - 6, w, 10);
+        ctx.fillStyle = 'rgba(70, 52, 34, 0.22)';
+        ctx.fillRect(0, wainscotY + 4, w, 4);
+
+        // Baseboard at very bottom
+        ctx.fillStyle = '#e7dfd3';
+        ctx.fillRect(0, h - 14, w, 14);
+
+        // Subtle framed wall art silhouettes in corners (decorative depth)
+        if (!state.isPortrait && w > 720) {
+          drawWallDecorFrame(24, 90, 44, 58);
+          drawWallDecorFrame(w - 68, 90, 44, 58);
+        }
+
+        // Mounted Metallic Target Tracks
+        state.tracks.forEach((track) => {
+          if (track.orientation === 'horizontal') {
+            // Track shadow
+            ctx.fillStyle = 'rgba(40, 28, 18, 0.22)';
+            ctx.fillRect(0, track.pos - 4, w, 12);
+            // Metallic rail
+            const railGrad = ctx.createLinearGradient(0, track.pos - 6, 0, track.pos + 6);
+            railGrad.addColorStop(0, '#78716c');
+            railGrad.addColorStop(0.5, '#d6d3d1');
+            railGrad.addColorStop(1, '#57534e');
+            ctx.fillStyle = railGrad;
+            ctx.fillRect(0, track.pos - 6, w, 10);
+            // Mounting bolts
+            ctx.fillStyle = '#44403c';
+            for (let bx = 40; bx < w; bx += 140) {
+              ctx.beginPath();
+              ctx.arc(bx, track.pos - 1, 3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else {
+            // Vertical track for portrait mobile
+            ctx.fillStyle = 'rgba(40, 28, 18, 0.22)';
+            ctx.fillRect(track.pos - 4, 0, 12, h);
+            const railGrad = ctx.createLinearGradient(track.pos - 6, 0, track.pos + 6, 0);
+            railGrad.addColorStop(0, '#78716c');
+            railGrad.addColorStop(0.5, '#d6d3d1');
+            railGrad.addColorStop(1, '#57534e');
+            ctx.fillStyle = railGrad;
+            ctx.fillRect(track.pos - 6, 0, 10, h);
+            ctx.fillStyle = '#44403c';
+            for (let by = 70; by < h; by += 120) {
+              ctx.beginPath();
+              ctx.arc(track.pos - 1, by, 3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        });
+
+        // Overhead warm spotlight vignette
+        const spot = ctx.createRadialGradient(w * 0.5, h * 0.38, Math.min(w, h) * 0.12, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+        spot.addColorStop(0, 'rgba(255, 250, 235, 0.16)');
+        spot.addColorStop(0.65, 'rgba(0, 0, 0, 0.02)');
+        spot.addColorStop(1, 'rgba(24, 16, 10, 0.42)');
+        ctx.fillStyle = spot;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      function drawWallDecorFrame(x, y, w, h) {
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
+        ctx.fillStyle = '#a8a29e';
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y + h / 2, w * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawDecal(d) {
+        const alpha = Math.min(1, d.life / 1.4);
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        ctx.globalAlpha = alpha;
+
+        if (d.weaponId === 'tomato') {
+          ctx.fillStyle = 'rgba(220, 38, 38, 0.88)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 15, 0, Math.PI * 2);
+          ctx.fill();
+          d.blobs.forEach((b) => {
+            ctx.beginPath();
+            ctx.arc(b.dx, b.dy, b.r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          // Drip
+          const dripLen = Math.min(26, (d.maxLife - d.life) * 8);
+          ctx.beginPath();
+          ctx.roundRect(-3, 8, 6, dripLen, 3);
+          ctx.fill();
+          // Seeds
+          ctx.fillStyle = '#fef08a';
+          for (let i = 0; i < 5; i++) {
+            const a = d.seed + i * 1.3;
+            ctx.beginPath();
+            ctx.ellipse(Math.cos(a) * 8, Math.sin(a) * 8, 2.2, 1.2, a, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (d.weaponId === 'pie') {
+          ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 21, 0, Math.PI * 2);
+          ctx.fill();
+          d.blobs.forEach((b) => {
+            ctx.beginPath();
+            ctx.arc(b.dx, b.dy, b.r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          // Swirl highlight
+          ctx.strokeStyle = 'rgba(214, 211, 209, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 11, 0, Math.PI * 1.3);
+          ctx.stroke();
+        } else if (d.weaponId === 'arrow') {
+          const wob = Math.sin(performance.now() * 0.045) * d.wobble * 0.25;
+          ctx.rotate(d.angle + wob);
+          // Impact puncture shadow
+          ctx.fillStyle = 'rgba(0,0,0,0.5)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          // Arrow shaft sticking out
+          ctx.strokeStyle = '#b45309';
+          ctx.lineWidth = 3.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-24, -18);
+          ctx.stroke();
+          // Fletching feathers
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(-18, -13);
+          ctx.lineTo(-29, -15);
+          ctx.lineTo(-25, -22);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#fca5a5';
+          ctx.beginPath();
+          ctx.moveTo(-18, -13);
+          ctx.lineTo(-22, -26);
+          ctx.lineTo(-28, -21);
+          ctx.closePath();
+          ctx.fill();
+        } else if (d.weaponId === 'gun') {
+          // Radial cracks
+          ctx.strokeStyle = 'rgba(28, 25, 23, 0.65)';
+          ctx.lineWidth = 1.4;
+          for (let i = 0; i < 6; i++) {
+            const ang = d.seed + i * 1.05;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(ang) * 12, Math.sin(ang) * 12);
+            ctx.stroke();
+          }
+          // Bullet hole
+          ctx.fillStyle = '#1c1917';
+          ctx.beginPath();
+          ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#78716c';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        } else if (d.weaponId === 'plate') {
+          // Ceramic impact scuff
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 12, d.seed, d.seed + Math.PI * 1.1);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(59, 130, 246, 0.35)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawTarget(t) {
+        ctx.save();
+        ctx.translate(t.x, t.y);
+
+        const scale = t.popScale * (1 - t.hitRecoil * 0.08);
+        ctx.scale(scale, scale);
+        ctx.rotate(t.tilt);
+
+        const hw = t.w / 2;
+        const hh = t.h / 2;
+
+        // Mounting carriage clip behind frame
+        ctx.fillStyle = '#44403c';
+        ctx.fillRect(-10, -hh - 8, 20, 10);
+
+        // Drop shadow on wall
+        ctx.fillStyle = 'rgba(20, 14, 8, 0.34)';
+        ctx.beginPath();
+        ctx.roundRect(-hw + 5, -hh + 7, t.w, t.h, 8);
+        ctx.fill();
+
+        // Outer picture frame (Gold/Wood for Shoot, Green Shield Frame for Do Not Shoot)
+        const frameGrad = ctx.createLinearGradient(-hw, -hh, hw, hh);
+        if (t.def.noShoot) {
+          frameGrad.addColorStop(0, '#22c55e');
+          frameGrad.addColorStop(0.5, '#16a34a');
+          frameGrad.addColorStop(1, '#14532d');
+        } else {
+          frameGrad.addColorStop(0, '#b45309');
+          frameGrad.addColorStop(0.5, '#78350f');
+          frameGrad.addColorStop(1, '#451a03');
+        }
+        ctx.fillStyle = frameGrad;
+        ctx.beginPath();
+        ctx.roundRect(-hw, -hh, t.w, t.h, 8);
+        ctx.fill();
+
+        // White passport mat border
+        const border = 7;
+        ctx.fillStyle = '#fafaf9';
+        ctx.beginPath();
+        ctx.roundRect(-hw + border, -hh + border, t.w - border * 2, t.h - border * 2, 4);
+        ctx.fill();
+
+        // Passport Photo cropped cleanly to 35:45 (cover fit)
+        const pad = 10;
+        const px = -hw + pad;
+        const py = -hh + pad;
+        const pw = t.w - pad * 2;
+        const ph = t.h - pad * 2;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(px, py, pw, ph, 3);
+        ctx.clip();
+
+        const img = t.def.img;
+        if (img && img.complete && img.naturalWidth > 0) {
+          const imgRatio = img.naturalWidth / img.naturalHeight;
+          const boxRatio = pw / ph;
+          let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+          if (imgRatio > boxRatio) {
+            sw = img.naturalHeight * boxRatio;
+            sx = (img.naturalWidth - sw) / 2;
+          } else {
+            sh = img.naturalWidth / boxRatio;
+            sy = (img.naturalHeight - sh) / 2;
+          }
+          ctx.drawImage(img, sx, sy, sw, sh, px, py, pw, ph);
+        } else {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(px, py, pw, ph);
+        }
+
+        // Subtle glass sheen
+        const sheen = ctx.createLinearGradient(px, py, px + pw, py + ph);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
+        sheen.addColorStop(0.45, 'rgba(255,255,255,0.0)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(px, py, pw, ph);
+
+        // Hit flash overlay
+        if (t.hitFlash > 0) {
+          ctx.fillStyle = t.def.noShoot
+            ? `rgba(239, 68, 68, ${t.hitFlash * 0.55})`
+            : `rgba(255, 255, 255, ${t.hitFlash * 0.5})`;
+          ctx.fillRect(px, py, pw, ph);
+        }
+        ctx.restore();
+
+        // Point / Shield Badge on bottom of frame
+        const badgeW = t.def.noShoot ? 66 : 48;
+        const badgeH = 20;
+        ctx.fillStyle = t.def.noShoot ? '#15803d' : '#1c1917';
+        ctx.strokeStyle = t.def.noShoot ? '#86efac' : '#f59e0b';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(-badgeW / 2, hh - badgeH / 2 - 2, badgeW, badgeH, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = t.def.noShoot ? '#dcfce7' : '#fde68a';
+        ctx.font = '800 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(t.def.noShoot ? '🛡 SAFE' : `+${t.def.points}`, 0, hh - 2);
+
+        // Draw decals stuck to this moving target
+        t.decals.forEach(drawDecal);
+
+        ctx.restore();
+      }
+
+      function drawProjectile(p) {
+        const t = Math.min(1, p.elapsed / p.duration);
+        const scale = 1.65 - t * 0.8;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(scale, scale);
+
+        if (p.weaponId === 'tomato') {
+          ctx.rotate(p.rotation);
+          ctx.fillStyle = '#ef4444';
+          ctx.strokeStyle = '#991b1b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.arc(0, -10, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.weaponId === 'pie') {
+          ctx.rotate(p.rotation);
+          // Tin base
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath();
+          ctx.ellipse(0, 4, 20, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Cream dome
+          ctx.fillStyle = '#fffbeb';
+          ctx.beginPath();
+          ctx.arc(0, 0, 17, Math.PI, 0);
+          ctx.fill();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(0, -15, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.weaponId === 'arrow') {
+          ctx.rotate(p.rotation);
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-22, 0);
+          ctx.lineTo(14, 0);
+          ctx.stroke();
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath();
+          ctx.moveTo(20, 0);
+          ctx.lineTo(10, -5);
+          ctx.lineTo(10, 5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(-22, 0);
+          ctx.lineTo(-14, -6);
+          ctx.lineTo(-10, 0);
+          ctx.lineTo(-14, 6);
+          ctx.closePath();
+          ctx.fill();
+        } else if (p.weaponId === 'plate') {
+          ctx.rotate(p.rotation);
+          ctx.scale(1, 0.55); // Spinning disc perspective
+          ctx.fillStyle = '#f8fafc';
+          ctx.strokeStyle = '#3b82f6';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.strokeStyle = '#93c5fd';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 11, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawCrosshair() {
+        if (state.mode !== 'playing') return;
+        const showDesktop = !state.isTouchDevice && state.pointerActive;
+        const showTouch = state.isTouchDevice && state.touchReticleTimer > 0;
+        if (!showDesktop && !showTouch) return;
+
+        const x = state.pointerX;
+        const y = state.pointerY;
+        const weapon = WEAPONS[state.selectedWeapon];
+
+        ctx.save();
+        ctx.translate(x, y);
+        if (showTouch) ctx.globalAlpha = Math.min(1, state.touchReticleTimer * 4);
+
+        const r = weapon.id === 'gun' ? 14 : 18;
+        ctx.strokeStyle = 'rgba(20, 16, 12, 0.75)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = weapon.color === '#fffbeb' ? '#f59e0b' : weapon.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Cross ticks
+        const tick = 7;
+        ctx.beginPath();
+        ctx.moveTo(-r - tick, 0); ctx.lineTo(-r + 4, 0);
+        ctx.moveTo(r - 4, 0); ctx.lineTo(r + tick, 0);
+        ctx.moveTo(0, -r - tick); ctx.lineTo(0, -r + 4);
+        ctx.moveTo(0, r - 4); ctx.lineTo(0, r + tick);
+        ctx.stroke();
+
+        // Center dot
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      /* -----------------------------------------------------------------------
+         12. MAIN GAME LOOP (UPDATE + RENDER)
+         ----------------------------------------------------------------------- */
+      let lastTime = performance.now();
+
+      function update(dt) {
+        if (state.mode !== 'playing') return;
+
+        // Timer countdown
+        state.timeLeft -= dt;
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          endRound();
+          return;
+        }
+        updateHUD();
+
+        // Screen shake & flash decay
+        if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+        if (state.flashOverlay > 0) state.flashOverlay = Math.max(0, state.flashOverlay - dt * 3.2);
+        if (state.touchReticleTimer > 0) state.touchReticleTimer = Math.max(0, state.touchReticleTimer - dt);
+
+        // Spawn targets
+        const diff = DIFFICULTIES[state.difficulty];
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0 && state.targets.length < diff.maxActive) {
+          spawnTarget();
+          state.spawnTimer = (0.75 + Math.random() * 0.75) * diff.spawnRate;
+        }
+
+        // Update targets
+        for (let i = state.targets.length - 1; i >= 0; i--) {
+          const t = state.targets[i];
+          const track = state.tracks[t.trackIndex % state.tracks.length];
+
+          t.popScale = Math.min(1, t.popScale + dt * 6);
+          t.hitRecoil = Math.max(0, t.hitRecoil - dt * 6);
+          t.hitFlash = Math.max(0, t.hitFlash - dt * 5);
+          t.tilt *= Math.pow(0.05, dt);
+          t.bobPhase += dt * 3.8;
+
+          // Occasional direction flip in mid-track
+          if (Math.random() < diff.dirChangeChance) {
+            t.dir *= -1;
+          }
+
+          if (track.orientation === 'horizontal') {
+            t.x += t.dir * t.speed * dt;
+            t.y = track.pos + Math.sin(t.bobPhase) * t.bobAmp;
+            // Remove when off-screen
+            if (t.x < -t.w * 1.4 || t.x > state.width + t.w * 1.4) {
+              state.targets.splice(i, 1);
+              continue;
+            }
+          } else {
+            t.y += t.dir * t.speed * dt;
+            t.x = track.pos + Math.sin(t.bobPhase) * t.bobAmp;
+            if (t.y < -t.h * 1.4 || t.y > state.height + t.h * 1.4) {
+              state.targets.splice(i, 1);
+              continue;
+            }
+          }
+
+          // Update attached decals
+          for (let j = t.decals.length - 1; j >= 0; j--) {
+            const d = t.decals[j];
+            d.life -= dt;
+            d.wobble = Math.max(0, d.wobble - dt * 1.4);
+            if (d.life <= 0) t.decals.splice(j, 1);
+          }
+        }
+
+        // Update projectiles
+        for (let i = state.projectiles.length - 1; i >= 0; i--) {
+          const p = state.projectiles[i];
+          p.elapsed += dt;
+          const prog = Math.min(1, p.elapsed / p.duration);
+          const arc = Math.sin(prog * Math.PI) * p.arcHeight;
+          p.x = p.startX + (p.targetX - p.startX) * prog;
+          p.y = p.startY + (p.targetY - p.startY) * prog - arc;
+          if (p.weaponId !== 'arrow') {
+            p.rotation += p.spin * dt;
+          }
+
+          if (prog >= 1) {
+            resolveImpact(p.targetX, p.targetY, p.weaponId);
+            state.projectiles.splice(i, 1);
+          }
+        }
+
+        // Update wall decals
+        for (let i = state.wallDecals.length - 1; i >= 0; i--) {
+          const d = state.wallDecals[i];
+          d.life -= dt;
+          d.wobble = Math.max(0, d.wobble - dt * 1.4);
+          if (d.life <= 0) state.wallDecals.splice(i, 1);
+        }
+
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.life -= dt;
+          pt.vy += pt.gravity * dt;
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          if (pt.vrot) pt.rot += pt.vrot * dt;
+          if (pt.life <= 0) state.particles.splice(i, 1);
+        }
+
+        // Update muzzle flashes
+        for (let i = state.muzzleFlashes.length - 1; i >= 0; i--) {
+          state.muzzleFlashes[i].life -= dt;
+          if (state.muzzleFlashes[i].life <= 0) state.muzzleFlashes.splice(i, 1);
+        }
+
+        // Update floating score popups
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const pop = state.popups[i];
+          pop.life -= dt;
+          pop.y -= 52 * dt;
+          if (pop.life <= 0) state.popups.splice(i, 1);
+        }
+      }
+
+      function render() {
+        ctx.save();
+
+        // Apply screen shake
+        if (state.shakeTime > 0) {
+          const sx = (Math.random() - 0.5) * state.shakeMag;
+          const sy = (Math.random() - 0.5) * state.shakeMag;
+          ctx.translate(sx, sy);
+        }
+
+        // 1. Stylized Room Wall & Tracks
+        drawRoomWall();
+
+        // 2. Wall Decals (missed shots)
+        state.wallDecals.forEach(drawDecal);
+
+        // 3. Moving Passport Targets
+        state.targets.forEach(drawTarget);
+
+        // 4. Flying Projectiles
+        state.projectiles.forEach(drawProjectile);
+
+        // 5. Muzzle Flashes
+        state.muzzleFlashes.forEach((mf) => {
+          const a = mf.life / mf.maxLife;
+          ctx.save();
+          ctx.translate(mf.x, mf.y);
+          ctx.globalAlpha = a;
+          const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 28);
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.4, '#fde047');
+          grad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // 6. Particles
+        state.particles.forEach((pt) => {
+          const a = Math.max(0, pt.life / pt.maxLife);
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.translate(pt.x, pt.y);
+          ctx.fillStyle = pt.color;
+          if (pt.shape === 'circle') {
+            ctx.beginPath();
+            ctx.arc(0, 0, pt.size, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (pt.shape === 'shard') {
+            ctx.rotate(pt.rot || 0);
+            ctx.beginPath();
+            ctx.moveTo(0, -pt.size);
+            ctx.lineTo(pt.size * 0.8, pt.size * 0.6);
+            ctx.lineTo(-pt.size * 0.7, pt.size * 0.4);
+            ctx.closePath();
+            ctx.fill();
+          } else if (pt.shape === 'tin') {
+            ctx.rotate(pt.rot || 0);
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, pt.size, pt.size * 0.45, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+
+        // 7. Floating Score Popups
+        state.popups.forEach((pop) => {
+          const a = Math.min(1, pop.life / (pop.maxLife * 0.45));
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.font = `900 ${Math.round(20 * pop.scale)}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(15, 12, 10, 0.85)';
+          ctx.strokeText(pop.text, pop.x, pop.y);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+          ctx.restore();
+        });
+
+        // 8. Penalty Red Screen Flash
+        if (state.flashOverlay > 0) {
+          ctx.fillStyle = state.flashColor;
+          ctx.globalAlpha = state.flashOverlay;
+          ctx.fillRect(0, 0, state.width, state.height);
+          ctx.globalAlpha = 1;
+        }
+
+        // 9. Aiming Crosshair
+        drawCrosshair();
+
+        ctx.restore();
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
