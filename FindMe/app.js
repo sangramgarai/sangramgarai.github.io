@@ -126,9 +126,7 @@ async function confirmAndDeleteWorkspace(wsId) {
   const ws = engine.getWorkspace(wsId);
   if (!ws) return;
   const ok = confirm(
-    `Are you sure you want to permanently DELETE workspace "${ws.name}" and all its photos, items, and attachments?
-
-Tip: Click Cancel and Export JSON first if you want a backup.`
+    `Are you sure you want to permanently DELETE workspace "${ws.name}" and all its photos, items, and attachments?\n\nTip: Click Cancel and Export JSON first if you want a backup.`
   );
   if (!ok) return;
   await engine.deleteWorkspace(wsId);
@@ -191,13 +189,9 @@ async function openPresetJsonWorkspace(btn) {
   } catch (err) {
     if (window.location.protocol === 'file:') {
       alert(
-        `Browser blocked loading "${url}" directly from disk (file://).
-
-` +
-        `• Use "⬆ Upload JSON" in the top bar (opens in a new workspace), OR
-` +
-        `• Click "Open Demo in New Workspace", OR
-` +
+        `Browser blocked loading "${url}" directly from disk (file://).\n\n` +
+        `• Use "⬆ Upload JSON" in the top bar (opens in a new workspace), OR\n` +
+        `• Click "Open Demo in New Workspace", OR\n` +
         `• Host on GitHub Pages / a local web server.`
       );
     } else {
@@ -1421,11 +1415,7 @@ async function openBuiltInDemoWorkspace() {
     const { child: box } = await engine.createChildNodeHotspot(wid, mol.addr, 'Primer Box A (-20°C)', { x: 10, y: 26.6, w: 36, h: 56.6 }, '#0ea5e9', boxImg);
 
     const protoBlob = new Blob(
-      ['M13-Fwd Sequencing Primer Protocol
-Stock: 100 uM in TE buffer
-Working: 10 uM
-Annealing: 55 C
-'],
+      ['M13-Fwd Sequencing Primer Protocol\nStock: 100 uM in TE buffer\nWorking: 10 uM\nAnnealing: 55 C\n'],
       { type: 'text/plain' }
     );
     const attId = await engine.saveAttachmentBlob(wid, protoBlob);
