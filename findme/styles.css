@@ -388,24 +388,47 @@ code {
   justify-content: center;
   overflow: auto;
   padding: 14px;
+  min-height: 0;
+  min-width: 0;
 }
 .image-wrapper {
   position: relative;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  height: fit-content;
   max-width: 100%;
   max-height: 100%;
+  line-height: 0;
   user-select: none;
   touch-action: none;
 }
 .image-wrapper.edit-cursor { cursor: crosshair; }
 .image-wrapper img {
   display: block;
+  width: auto;
+  height: auto;
   max-width: 100%;
-  max-height: calc(100vh - 220px);
+  max-height: calc(100dvh - 230px);
   border-radius: 8px;
   box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+  pointer-events: none;
 }
-.hotspot-layer { position: absolute; inset: 0; }
+.scene-overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: auto;
+}
+.hotspot-layer {
+  position: absolute;
+  inset: 0;
+  line-height: normal;
+}
 .hotspot {
   position: absolute;
   border: 2px solid var(--hs-color, #3b82f6);
@@ -429,6 +452,13 @@ code {
   white-space: nowrap;
   border: 1px solid var(--hs-color, #3b82f6);
   pointer-events: none;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hotspot.label-inside .hotspot-label {
+  top: 3px;
+  left: 3px;
 }
 .hotspot.route-target {
   border: 3px solid var(--accent) !important;

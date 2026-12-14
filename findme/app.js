@@ -70,12 +70,32 @@ function updateStats() {
   $('statsPill').textContent = `${engine.nodes.size.toLocaleString()} locations · ${engine.itemCount.toLocaleString()} items`;
 }
 
+function syncOverlayToImage() {
+  const img = $('sceneImg');
+  const overlay = $('sceneOverlay');
+  if (!img || !overlay) return;
+  const w = img.clientWidth;
+  const h = img.clientHeight;
+  if (w > 0 && h > 0) {
+    overlay.style.left = img.offsetLeft + 'px';
+    overlay.style.top = img.offsetTop + 'px';
+    overlay.style.width = w + 'px';
+    overlay.style.height = h + 'px';
+  } else {
+    overlay.style.width = '0px';
+    overlay.style.height = '0px';
+  }
+}
+
 function setMobileView(view) {
   state.mobileView = view;
   document.body.classList.toggle('mob-view-map', view === 'map');
   document.body.classList.toggle('mob-view-items', view === 'items');
   $('mobTabMap').classList.toggle('active', view === 'map');
   $('mobTabItems').classList.toggle('active', view === 'items');
+  if (view === 'map') {
+    requestAnimationFrame(syncOverlayToImage);
+  }
 }
 
 function setEditMode(isEdit) {
@@ -85,6 +105,7 @@ function setEditMode(isEdit) {
   $('editHint').classList.toggle('hidden', !isEdit);
   $('imageWrapper').classList.toggle('edit-cursor', isEdit);
   if (isEdit) setMobileView('map');
+  requestAnimationFrame(syncOverlayToImage);
 }
 
 function toggleAddressVisibility() {
@@ -247,13 +268,30 @@ async function renderSceneImage(node) {
   }
   const blob = await engine.getImageBlob(node.imageId);
   const img = $('sceneImg');
+  const overlay = $('sceneOverlay');
   if (blob) {
+    overlay.style.width = '0px';
+    overlay.style.height = '0px';
     state.activeObjectUrl = URL.createObjectURL(blob);
-    img.src = state.activeObjectUrl;
     $('imageWrapper').classList.remove('hidden');
     $('noImagePlaceholder').classList.add('hidden');
+    await new Promise((resolve) => {
+      img.onload = () => {
+        syncOverlayToImage();
+        resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = state.activeObjectUrl;
+      if (img.complete && img.naturalWidth > 0) {
+        syncOverlayToImage();
+        resolve();
+      }
+    });
+    requestAnimationFrame(syncOverlayToImage);
   } else {
     img.removeAttribute('src');
+    overlay.style.width = '0px';
+    overlay.style.height = '0px';
     $('imageWrapper').classList.add('hidden');
     $('noImagePlaceholder').classList.remove('hidden');
   }
@@ -280,7 +318,7 @@ function renderHotspots(node) {
   for (const hs of node.hotspots) {
     const isItemHs = hs.kind === 'item';
     const el = document.createElement('div');
-    el.className = 'hotspot' + (isItemHs ? ' kind-item' : ' kind-node');
+    el.className = 'hotspot' + (isItemHs ? ' kind-item' : ' kind-node') + (hs.y < 8 ? ' label-inside' : '');
 
     const isNextNodeBeacon = !isItemHs && nextRouteNodeAddr && hs.targetAddr === nextRouteNodeAddr;
     const isFoundItemBeacon = isItemHs && routeTargetItemAddr && hs.targetItemAddr === routeTargetItemAddr;
@@ -332,6 +370,7 @@ function renderHotspots(node) {
 
     layer.appendChild(el);
   }
+  syncOverlayToImage();
 }
 
 /* ---------- Excel / CSV Direct Import Modal ---------- */
@@ -649,6 +688,7 @@ function renderRouteBar() {
 
   $('routeBackBtn').disabled = stepIndex <= 0;
   $('routeFwdBtn').disabled = stepIndex >= steps.length - 1;
+  requestAnimationFrame(syncOverlayToImage);
 }
 
 /* ---------- Inventory List & Custom Key-Value Form ---------- */
@@ -880,25 +920,41 @@ function handleGlobalSearch() {
 
 /* ---------- Hotspot Drawing & Choice Modal ---------- */
 function setupHotspotDrawing() {
-  const wrapper = $('imageWrapper');
+  const overlay = $('sceneOverlay');
+  const img = $('sceneImg');
   const preview = $('drawPreview');
   let startX = 0, startY = 0, drawing = false;
+  let currentRect = null;
+
+  // Keep overlay locked pixel-for-pixel to the rendered image on any resize/layout change
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => syncOverlayToImage());
+    ro.observe(img);
+    ro.observe($('stageContainer'));
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(syncOverlayToImage));
+  window.addEventListener('orientationchange', () => setTimeout(syncOverlayToImage, 120));
 
   const getRelPct = (e) => {
-    const rect = wrapper.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const rect = img.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const pt = (e.touches && e.touches.length) ? e.touches[0] : e;
     return {
-      x: Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100)),
-      y: Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100))
+      x: Math.max(0, Math.min(100, ((pt.clientX - rect.left) / rect.width) * 100)),
+      y: Math.max(0, Math.min(100, ((pt.clientY - rect.top) / rect.height) * 100))
     };
   };
 
   const onDown = (e) => {
     if (!state.editMode || e.target.closest('.hotspot')) return;
-    e.preventDefault();
+    if (e.button !== undefined && e.button !== 0) return;
+    syncOverlayToImage();
     const pt = getRelPct(e);
-    startX = pt.x; startY = pt.y;
+    if (!pt) return;
+    e.preventDefault();
+    startX = pt.x;
+    startY = pt.y;
+    currentRect = { x: startX, y: startY, w: 0, h: 0 };
     drawing = true;
     preview.classList.remove('hidden');
     preview.style.left = startX + '%';
@@ -910,37 +966,44 @@ function setupHotspotDrawing() {
   const onMove = (e) => {
     if (!drawing) return;
     const pt = getRelPct(e);
+    if (!pt) return;
+    e.preventDefault();
     const x = Math.min(startX, pt.x);
     const y = Math.min(startY, pt.y);
     const w = Math.abs(pt.x - startX);
     const h = Math.abs(pt.y - startY);
-    preview.style.left = x + '%';
-    preview.style.top = y + '%';
-    preview.style.width = w + '%';
-    preview.style.height = h + '%';
+    currentRect = {
+      x: +x.toFixed(4),
+      y: +y.toFixed(4),
+      w: +w.toFixed(4),
+      h: +h.toFixed(4)
+    };
+    preview.style.left = currentRect.x + '%';
+    preview.style.top = currentRect.y + '%';
+    preview.style.width = currentRect.w + '%';
+    preview.style.height = currentRect.h + '%';
   };
 
   const onUp = () => {
     if (!drawing) return;
     drawing = false;
     preview.classList.add('hidden');
-    const rect = {
-      x: parseFloat(preview.style.left),
-      y: parseFloat(preview.style.top),
-      w: parseFloat(preview.style.width),
-      h: parseFloat(preview.style.height)
-    };
-    if (rect.w < 1.2 || rect.h < 1.2) return;
-    state.pendingRect = rect;
+    if (!currentRect || currentRect.w < 1.2 || currentRect.h < 1.2) {
+      currentRect = null;
+      return;
+    }
+    state.pendingRect = currentRect;
+    currentRect = null;
     openHotspotModal(null);
   };
 
-  wrapper.addEventListener('mousedown', onDown);
+  overlay.addEventListener('mousedown', onDown);
   window.addEventListener('mousemove', onMove);
   window.addEventListener('mouseup', onUp);
-  wrapper.addEventListener('touchstart', onDown, { passive: false });
+  overlay.addEventListener('touchstart', onDown, { passive: false });
   window.addEventListener('touchmove', onMove, { passive: false });
   window.addEventListener('touchend', onUp);
+  overlay.addEventListener('touchcancel', onUp);
 }
 
 function updateHotspotKindUI(kind) {
