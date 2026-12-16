@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NCBI GenBank Sequence Formatter &amp; Annotator — Fungal &amp; Entomopathogenic Edition</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter for UI, JetBrains Mono for IDs & FASTA -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .tooltip-container:hover .tooltip-content {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-600 flex items-center justify-center text-white shadow-sm shrink-0">
+          <!-- DNA Helix SVG Icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 15c6.667-6 13.333 0 20-6"/>
+            <path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/>
+            <path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/>
+            <path d="m17 6-2.5-2.5"/>
+            <path d="m14 8-1-1"/>
+            <path d="m7 18 2.5 2.5"/>
+            <path d="m3.5 14.5.5.5"/>
+            <path d="m20 9 .5.5"/>
+            <path d="m6.5 12.5 1 1"/>
+            <path d="m16.5 10.5 1 1"/>
+            <path d="m10 16 1.5 1.5"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">
+            NCBI GenBank Formatter &amp; Annotator
+          </h1>
+          <p class="text-xs text-slate-500 flex items-center gap-1.5">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+            Fungal &amp; Entomopathogenic Edition &bull; 100% Browser-Only &bull; Auto-Saved Locally
+          </p>
+        </div>
+      </div>
+
+      <!-- Toolbar Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnGeneLibrary" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-teal-600 text-white hover:bg-teal-700 shadow-sm transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          Gene Library
+          <span id="customGeneCountBadge" class="ml-0.5 px-1.5 py-0.5 text-[10px] rounded-full bg-teal-800/80 text-teal-50">0 custom</span>
+        </button>
+
+        <button id="btnLoadSample" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
+          Load Sample Data
+        </button>
+
+        <button id="btnSaveSession" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Export JSON
+        </button>
+
+        <label for="inputLoadSession" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Import JSON
+          <input id="inputLoadSession" type="file" accept=".json" class="hidden" />
+        </label>
+
+        <button id="btnClearWorkspace" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 transition">
+          Clear Workspace
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1640px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- 1. Multi-File Drag & Drop Zone -->
+    <section id="dropZone" class="bg-white border-2 border-dashed border-slate-300 hover:border-teal-500 rounded-2xl p-6 text-center transition-all cursor-pointer group">
+      <input id="fileInput" type="file" multiple accept=".fasta,.fa,.fas,.fna,.txt" class="hidden" />
+      <div class="flex flex-col items-center justify-center gap-2">
+        <div class="w-11 h-11 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <h2 class="text-base font-semibold text-slate-800">
+          Drop FASTA files here or <span class="text-teal-600 underline decoration-teal-300 underline-offset-2">browse from computer</span>
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 max-w-2xl">
+          Auto-detects Strain &amp; Marker from filenames like
+          <span class="font-mono text-xs text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">BB04_bloc_sg.fasta</span>,
+          <span class="font-mono text-xs text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">MA12_rpb1_sg.fasta</span>,
+          <span class="font-mono text-xs text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">CP09_tub2_sg.fasta</span>, or any custom gene alias in your Gene Library.
+        </p>
+      </div>
+    </section>
+
+    <!-- 2. Validation Banner -->
+    <section id="validationBanner" class="hidden rounded-xl border p-4 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div id="validationIcon" class="mt-0.5 shrink-0"></div>
+        <div>
+          <h3 id="validationTitle" class="font-semibold"></h3>
+          <ul id="validationList" class="mt-1 text-xs space-y-0.5 list-disc list-inside"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Workspace Card: Filter, Bulk Annotate, Table, Export -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- Top Control Row -->
+      <div class="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Marker Filter Pills -->
+        <div class="flex flex-wrap items-center gap-1.5" id="markerFilterPills"></div>
+
+        <!-- Search + Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 sm:flex-initial">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="searchInput" type="text" placeholder="Search Strain, ID, Organism..." class="w-full sm:w-56 pl-9 pr-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+          </div>
+
+          <button id="btnToggleBulk" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            Bulk Annotate
+            <svg id="bulkChevron" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <button id="btnCleanSeqs" type="button" title="Strip gaps (-), whitespace, and leading/trailing N bases from target rows" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+            Clean Selected
+          </button>
+
+          <button id="btnDeleteSelected" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            Delete
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Bulk Annotation Panel -->
+      <div id="bulkPanel" class="hidden bg-slate-50/90 border-b border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-semibold text-slate-800">Bulk Annotate Selected Sequences</h3>
+            <p class="text-xs text-slate-500">Only non-empty fields below will be applied to checked rows. Leave a field blank to keep existing values.</p>
+          </div>
+          <span id="bulkSelectedBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800">0 rows selected</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Organism</label>
+            <input id="bulkOrganism" type="text" placeholder="e.g. Beauveria bassiana" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Marker / Gene</label>
+            <select id="bulkMarker" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="">-- Keep Existing --</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Strain</label>
+            <input id="bulkStrain" type="text" placeholder="e.g. BB04" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Isolate <span class="text-slate-400 font-normal">(optional)</span></label>
+            <input id="bulkIsolate" type="text" placeholder="e.g. ISO-2026-04" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div class="relative tooltip-container">
+            <label class="flex items-center gap-1 text-xs font-medium text-slate-700 mb-1">
+              geo_loc_name
+              <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help">?</span>
+            </label>
+            <div class="tooltip-content opacity-0 invisible transition-all duration-150 transform translate-y-1 absolute z-20 left-0 bottom-full mb-1.5 w-64 p-2.5 rounded-lg bg-slate-800 text-white text-xs shadow-lg pointer-events-none">
+              Use NCBI's <span class="font-mono text-emerald-300">Country: Region</span> format (e.g., <span class="font-mono">India: Chandigarh</span>).
+            </div>
+            <input id="bulkGeoLoc" type="text" placeholder="India: Chandigarh" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">collection_date</label>
+            <input id="bulkDate" type="text" placeholder="YYYY, YYYY-MM, or YYYY-MM-DD" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">isolation_source</label>
+            <input id="bulkIsoSource" type="text" placeholder="e.g. mycosed insect cadaver / soil" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">host <span class="text-slate-400 font-normal">(e.g. insect host)</span></label>
+            <input id="bulkHost" type="text" placeholder="e.g. Helicoverpa armigera" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">collected_by</label>
+            <input id="bulkCollectedBy" type="text" placeholder="e.g. A. Sharma" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">identified_by</label>
+            <input id="bulkIdentifiedBy" type="text" placeholder="e.g. R. Verma" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">culture_collection / voucher</label>
+            <input id="bulkCultureCollection" type="text" placeholder="e.g. NFCCI:5412" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">note</label>
+            <input id="bulkNote" type="text" placeholder="e.g. Sanger sequencing" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
+          <button id="btnClearBulk" type="button" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-200/70 rounded-lg transition">
+            Clear Fields
+          </button>
+          <button id="btnApplyBulk" type="button" class="inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium rounded-lg bg-teal-600 text-white hover:bg-teal-700 shadow-sm transition">
+            Apply to Selected
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. Editable Data Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[1520px]">
+          <thead>
+            <tr class="bg-slate-100/90 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+              <th class="py-3 px-3 w-10 text-center">
+                <input id="selectAllCheckbox" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 cursor-pointer" />
+              </th>
+              <th class="py-3 px-2 w-40">Sequence_ID <span class="text-rose-500">*</span></th>
+              <th class="py-3 px-2 w-28">Strain</th>
+              <th class="py-3 px-2 w-28">Isolate</th>
+              <th class="py-3 px-2 w-36">Marker / Gene</th>
+              <th class="py-3 px-2 w-32">Length &amp; QC</th>
+              <th class="py-3 px-2 w-44">Organism <span class="text-rose-500">*</span></th>
+              <th class="py-3 px-2 w-36">geo_loc_name</th>
+              <th class="py-3 px-2 w-28">collection_date</th>
+              <th class="py-3 px-2 w-36">isolation_source</th>
+              <th class="py-3 px-2 w-36">host</th>
+              <th class="py-3 px-2 w-32">culture_coll.</th>
+              <th class="py-3 px-2 min-w-[260px]">Definition Line</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-200 text-sm bg-white"></tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="py-12 px-4 text-center">
+        <p class="text-slate-500 text-sm">No sequences loaded yet. Drag &amp; drop FASTA files above or click <strong class="text-emerald-700">Load Sample Data</strong> to test with entomopathogenic fungal markers.</p>
+      </div>
+
+      <!-- 5. Export & Preview Footer Bar -->
+      <div class="bg-slate-50 border-t border-slate-200 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm text-slate-600">
+          <label for="exportScopeSelect" class="font-medium text-slate-700">Export Scope:</label>
+          <select id="exportScopeSelect" class="px-2.5 py-1.5 text-xs sm:text-sm rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="selected">Selected Rows Only</option>
+            <option value="filtered">Current Marker Filter</option>
+            <option value="all">All Loaded Sequences</option>
+          </select>
+          <span id="exportTargetBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 font-medium text-xs">
+            0 sequences
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnPreview" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            Preview Output
+          </button>
+
+          <button id="btnExportAnnotated" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-teal-600 text-white hover:bg-teal-700 shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Annotated FASTA (.fasta)
+          </button>
+
+          <button id="btnExportClean" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Clean Portal FASTA (.fasta)
+          </button>
+
+          <button id="btnExportTSV" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-slate-800 text-white hover:bg-slate-900 shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+            Source Modifiers (.tsv)
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Gene Library Manager Modal -->
+  <div id="geneModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Fungal &amp; Custom Gene Library</h3>
+          <p class="text-xs text-slate-500">Saved automatically in your browser (localStorage). Add or edit genes, filename aliases, and NCBI definition suffixes.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnRescanFilenames" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            Re-scan Loaded Filenames
+          </button>
+          <button id="btnResetGenes" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 transition">
+            Reset Defaults
+          </button>
+          <button id="btnCloseGeneModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Body: Split Form + List -->
+      <div class="flex-1 overflow-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left: Add / Edit Gene Form -->
+        <div class="lg:col-span-4 bg-slate-50 border border-slate-200 rounded-xl p-4 h-fit space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 id="geneFormTitle" class="text-sm font-bold text-slate-800">Add Custom Gene</h4>
+            <button id="btnCancelGeneEdit" type="button" class="hidden text-xs text-slate-500 hover:text-slate-800 underline">Cancel Edit</button>
+          </div>
+          <input type="hidden" id="editGeneOriginalCode" value="" />
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Gene Code <span class="text-rose-500">*</span></label>
+            <input id="geneCodeInput" type="text" placeholder="e.g. RPB1, Bloc, MzEF" class="w-full px-3 py-1.5 text-sm font-mono rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Full Display Name <span class="text-rose-500">*</span></label>
+            <input id="geneNameInput" type="text" placeholder="e.g. Beta-tubulin" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Category</label>
+            <select id="geneCategoryInput" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="Entomopathogenic">Entomopathogenic</option>
+              <option value="Fungal Protein-Coding">Fungal Protein-Coding</option>
+              <option value="Ribosomal RNA">Ribosomal RNA</option>
+              <option value="Mitochondrial">Mitochondrial</option>
+              <option value="Mating Type">Mating Type</option>
+              <option value="General / Other">General / Other</option>
+              <option value="Custom">Custom</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Filename Aliases <span class="text-slate-400 font-normal">(comma-separated)</span></label>
+            <input id="geneAliasesInput" type="text" placeholder="e.g. bloc, b-loc, b_loc" class="w-full px-3 py-1.5 text-sm font-mono rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            <p class="mt-1 text-[11px] text-slate-500">Case-insensitive keywords matched against uploaded FASTA filenames.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">NCBI Definition Suffix</label>
+            <textarea id="geneSuffixInput" rows="3" placeholder="e.g. nuclear intergenic region Bloc, partial sequence" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+          </div>
+
+          <button id="btnSaveGene" type="button" class="w-full py-2 text-sm font-semibold rounded-lg bg-teal-600 text-white hover:bg-teal-700 shadow-sm transition">
+            Save Gene to Library
+          </button>
+        </div>
+
+        <!-- Right: Searchable Gene List -->
+        <div class="lg:col-span-8 flex flex-col gap-3">
+          <div class="relative">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="geneSearchInput" type="text" placeholder="Filter genes by code, name, alias, or category..." class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div id="geneListContainer" class="space-y-2 overflow-y-auto max-h-[55vh] pr-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preview Output Modal -->
+  <div id="previewModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Export Output Preview</h3>
+          <p id="previewSubtitle" class="text-xs text-slate-500">Previewing sequences</p>
+        </div>
+        <button id="btnClosePreview" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="px-5 pt-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1" id="previewTabs">
+          <button data-tab="annotated" class="preview-tab px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-teal-600 text-teal-700 bg-white">
+            Annotated FASTA
+          </button>
+          <button data-tab="clean" class="preview-tab px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-800">
+            Clean Portal FASTA
+          </button>
+          <button data-tab="tsv" class="preview-tab px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-800">
+            Source Modifiers (.tsv)
+          </button>
+        </div>
+
+        <div class="pb-2 flex items-center gap-2">
+          <button id="btnCopyPreview" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            Copy to Clipboard
+          </button>
+          <button id="btnDownloadPreview" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-teal-600 text-white hover:bg-teal-700 transition">
+            Download File
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-auto p-4 bg-slate-900 text-slate-100">
+        <pre id="previewCode" class="font-mono text-xs leading-relaxed whitespace-pre-wrap break-all"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable Confirmation Modal (No native confirm/alert) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-6">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <div>
+          <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Confirm Action</h3>
+          <p id="confirmMessage" class="mt-1 text-sm text-slate-600"></p>
+        </div>
+      </div>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button id="btnCancelConfirm" type="button" class="px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition">
+          Cancel
+        </button>
+        <button id="btnProceedConfirm" type="button" class="px-4 py-2 text-sm font-medium rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Application Logic -->
+  <script>
+    /**
+     * ============================================================================
+     * NCBI GenBank Sequence Formatter & Annotator (Fungal & Entomopathogenic)
+     * ============================================================================
+     */
+
+    const STORAGE_KEY_GENES = 'ncbi_formatter_gene_library_v2';
+    const STORAGE_KEY_WORKSPACE = 'ncbi_formatter_workspace_v2';
+
+    // Built-in Fungal & Entomopathogenic Fungal Gene/Marker Dictionary
+    const DEFAULT_GENE_LIBRARY = [
+      {
+        code: 'ITS',
+        name: 'Internal Transcribed Spacer',
+        category: 'Ribosomal RNA',
+        aliases: ['its', 'its1', 'its4', 'its5', 'its1-4'],
+        suffix: 'internal transcribed spacer 1, partial sequence; 5.8S ribosomal RNA gene and internal transcribed spacer 2, complete sequence; and large subunit ribosomal RNA gene, partial sequence',
+        isCustom: false,
+      },
+      {
+        code: 'LSU',
+        name: '28S Large Subunit rRNA',
+        category: 'Ribosomal RNA',
+        aliases: ['lsu', '28s', 'lr0r', 'lr5', 'nl1', 'nl4'],
+        suffix: 'large subunit ribosomal RNA gene, partial sequence',
+        isCustom: false,
+      },
+      {
+        code: 'SSU',
+        name: '18S Small Subunit rRNA',
+        category: 'Ribosomal RNA',
+        aliases: ['ssu', '18s', 'ns1', 'ns4'],
+        suffix: 'small subunit ribosomal RNA gene, partial sequence',
+        isCustom: false,
+      },
+      {
+        code: 'TEF1',
+        name: 'Translation Elongation Factor 1-alpha',
+        category: 'Fungal Protein-Coding',
+        aliases: ['tef', 'tef1', 'tef1a', 'tef-1a', 'ef1', 'ef1a', 'ef1-alpha', '983f', '2218r'],
+        suffix: 'translation elongation factor 1-alpha (TEF1) gene, partial cds',
+        isCustom: false,
+      },
+      {
+        code: 'RPB1',
+        name: 'RNA Polymerase II Largest Subunit',
+        category: 'Fungal Protein-Coding',
+        aliases: ['rpb1', 'crpb1'],
+        suffix: 'RNA polymerase II largest subunit (RPB1) gene, partial cds',
+        isCustom: false,
+      },
+      {
+        code: 'RPB2',
+        name: 'RNA Polymerase II Second Largest Subunit',
+        category: 'Fungal Protein-Coding',
+        aliases: ['rpb2', 'frpb2'],
+        suffix: 'RNA polymerase II second largest subunit (RPB2) gene, partial cds',
+        isCustom: false,
+      },
+      {
+        code: 'Bloc',
+        name: 'Nuclear Intergenic Region Bloc',
+        category: 'Entomopathogenic',
+        aliases: ['bloc', 'b-loc', 'b_loc'],
+        suffix: 'nuclear intergenic region Bloc, partial sequence',
+        isCustom: false,
+      },
+      {
+        code: 'TUB2',
+        name: 'Beta-tubulin',
+        category: 'Fungal Protein-Coding',
+        aliases: ['tub2', 'tub', 'btub', 'bena', 'beta-tubulin', 'betatubulin', 'bt2a', 'bt2b'],
+        suffix: 'beta-tubulin (tub2) gene, partial cds',
+        isCustom: false,
+      },
+      {
+        code: 'CaM',
+        name: 'Calmodulin',
+        category: 'Fungal Protein-Coding',
+        aliases: ['cam', 'cmd', 'cal', 'calmodulin'],
+        suffix: 'calmodulin (CaM) gene, partial cds',
+        isCustom: false,
+      },
+      {
+        code: 'ACT',
+        name: 'Actin',
+        category: 'Fungal Protein-Coding',
+        aliases: ['act', 'actin'],
+        suffix: 'actin (ACT) gene, partial cds',
+        isCustom: false,
+      },
+      {
+        code: 'GAPDH',
+        name: 'Glyceraldehyde-3-phosphate dehydrogenase',
+        category: 'Fungal Protein-Coding',
+        aliases: ['gapdh', 'gpd', 'gpdh'],
+        suffix: 'glyceraldehyde-3-phosphate dehydrogenase (GAPDH) gene, partial cds',
+        isCustom: false,
+      },
+      {
+        code: 'MCM7',
+        name: 'Minichromosome Maintenance Complex Component 7',
+        category: 'Fungal Protein-Coding',
+        aliases: ['mcm7'],
+        suffix: 'minichromosome maintenance complex component 7 (MCM7) gene, partial cds',
+        isCustom: false,
+      },
+      {
+        code: 'HIS3',
+        name: 'Histone H3',
+        category: 'Fungal Protein-Coding',
+        aliases: ['his3', 'h3', 'histone'],
+        suffix: 'histone H3 (HIS3) gene, partial cds',
+        isCustom: false,
+      },
+      {
+        code: 'CHS-1',
+        name: 'Chitin Synthase 1',
+        category: 'Fungal Protein-Coding',
+        aliases: ['chs', 'chs1', 'chs-1'],
+        suffix: 'chitin synthase 1 (CHS-1) gene, partial cds',
+        isCustom: false,
+      },
+      {
+        code: 'mtSSU',
+        name: 'Mitochondrial SSU rRNA',
+        category: 'Mitochondrial',
+        aliases: ['mtssu', 'mr1', 'mr2'],
+        suffix: 'mitochondrial small subunit ribosomal RNA gene, partial sequence',
+        isCustom: false,
+      },
+      {
+        code: 'ATP6',
+        name: 'Mitochondrial ATP Synthase Subunit 6',
+        category: 'Mitochondrial',
+        aliases: ['atp6'],
+        suffix: 'ATP synthase subunit 6 (atp6) gene, partial cds; mitochondrial',
+        isCustom: false,
+      },
+      {
+        code: 'MAT1-1',
+        name: 'Mating Type 1-1',
+        category: 'Mating Type',
+        aliases: ['mat1-1', 'mat11'],
+        suffix: 'mating type protein (MAT1-1) gene, partial cds',
+        isCustom: false,
+      },
+      {
+        code: 'MAT1-2',
+        name: 'Mating Type 1-2',
+        category: 'Mating Type',
+        aliases: ['mat1-2', 'mat12'],
+        suffix: 'mating type protein (MAT1-2) gene, partial cds',
+        isCustom: false,
+      },
+      {
+        code: 'Pr1A',
+        name: 'Subtilisin-like Protease Pr1A',
+        category: 'Entomopathogenic',
+        aliases: ['pr1', 'pr1a', 'subtilisin'],
+        suffix: 'subtilisin-like protease (Pr1A) gene, partial cds',
+        isCustom: false,
+      },
+      {
+        code: '16S',
+        name: '16S rRNA',
+        category: 'Ribosomal RNA',
+        aliases: ['16s'],
+        suffix: '16S ribosomal RNA gene, partial sequence',
+        isCustom: false,
+      },
+      {
+        code: 'COI',
+        name: 'Cytochrome c oxidase subunit I',
+        category: 'Mitochondrial',
+        aliases: ['coi', 'cox1'],
+        suffix: 'cytochrome c oxidase subunit I (COX1) gene, partial cds',
+        isCustom: false,
+      },
+    ];
+
+    // Application State
+    let geneLibrary = [];
+    let records = [];
+    let activeMarkerFilter = 'All';
+    let searchQuery = '';
+    let activePreviewTab = 'annotated';
+    let nextUid = 1;
+    let pendingConfirmCallback = null;
+
+    // DOM Elements
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const tableBody = document.getElementById('tableBody');
+    const emptyState = document.getElementById('emptyState');
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    const markerFilterPills = document.getElementById('markerFilterPills');
+    const searchInput = document.getElementById('searchInput');
+    const validationBanner = document.getElementById('validationBanner');
+    const validationIcon = document.getElementById('validationIcon');
+    const validationTitle = document.getElementById('validationTitle');
+    const validationList = document.getElementById('validationList');
+    const exportScopeSelect = document.getElementById('exportScopeSelect');
+    const exportTargetBadge = document.getElementById('exportTargetBadge');
+    const bulkPanel = document.getElementById('bulkPanel');
+    const bulkChevron = document.getElementById('bulkChevron');
+    const bulkSelectedBadge = document.getElementById('bulkSelectedBadge');
+    const bulkMarkerSelect = document.getElementById('bulkMarker');
+    const customGeneCountBadge = document.getElementById('customGeneCountBadge');
+
+    // Modals
+    const geneModal = document.getElementById('geneModal');
+    const geneListContainer = document.getElementById('geneListContainer');
+    const geneSearchInput = document.getElementById('geneSearchInput');
+    const previewModal = document.getElementById('previewModal');
+    const previewSubtitle = document.getElementById('previewSubtitle');
+    const previewCode = document.getElementById('previewCode');
+    const confirmModal = document.getElementById('confirmModal');
+    const confirmTitle = document.getElementById('confirmTitle');
+    const confirmMessage = document.getElementById('confirmMessage');
+
+    // =========================================================================
+    // LocalStorage Persistence
+    // =========================================================================
+
+    function loadGeneLibraryFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_GENES);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            geneLibrary = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load gene library from localStorage:', e);
+      }
+      geneLibrary = JSON.parse(JSON.stringify(DEFAULT_GENE_LIBRARY));
+    }
+
+    function saveGeneLibraryToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_GENES, JSON.stringify(geneLibrary));
+      } catch (e) {
+        console.warn('Could not save gene library to localStorage:', e);
+      }
+      updateCustomGeneBadge();
+    }
+
+    function loadWorkspaceFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_WORKSPACE);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            records = parsed.map((r) => ({ ...r, uid: nextUid++ }));
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load workspace from localStorage:', e);
+      }
+    }
+
+    function saveWorkspaceToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_WORKSPACE, JSON.stringify(records));
+      } catch (e) {
+        console.warn('Could not save workspace to localStorage:', e);
+      }
+    }
+
+    function updateCustomGeneBadge() {
+      const customCount = geneLibrary.filter((g) => g.isCustom).length;
+      customGeneCountBadge.textContent = `${customCount} custom`;
+    }
+
+    function getGeneByCode(code) {
+      return geneLibrary.find((g) => g.code === code) || null;
+    }
+
+    // =========================================================================
+    // UI Helpers (Toasts & Confirm Modal)
+    // =========================================================================
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-700 text-white border-emerald-800',
+        warning: 'bg-amber-600 text-white border-amber-700',
+        error: 'bg-rose-600 text-white border-rose-700',
+        info: 'bg-slate-800 text-white border-slate-900',
+      };
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg border text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      confirmTitle.textContent = title;
+      confirmMessage.textContent = message;
+      pendingConfirmCallback = onConfirm;
+      confirmModal.classList.remove('hidden');
+    }
+
+    function escapeHtml(str) {
+      return (str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    // =========================================================================
+    // Sequence & Filename Parsing
+    // =========================================================================
+
+    function sanitizeSequenceId(raw) {
+      let clean = (raw || 'Seq')
+        .trim()
+        .replace(/\s+/g, '_')
+        .replace(/[^A-Za-z0-9_.\-]/g, '');
+      if (!clean) clean = 'Seq';
+      return clean.slice(0, 50);
+    }
+
+    /**
+     * Smart Filename Parser: matches against ALL built-in + custom gene aliases.
+     * Sorts aliases by length descending so longer specific aliases (e.g. "mtssu" vs "ssu") match first.
+     */
+    function parseFilename(filename) {
+      const base = (filename || '').replace(/\.[^/.]+$/, '');
+      const candidates = [];
+
+      geneLibrary.forEach((gene) => {
+        const allAliases = [gene.code, ...(gene.aliases || [])]
+          .map((a) => a.trim())
+          .filter(Boolean);
+        allAliases.forEach((alias) => {
+          candidates.push({ code: gene.code, alias });
+        });
+      });
+
+      candidates.sort((a, b) => b.alias.length - a.alias.length);
+
+      let detectedMarker = 'Other';
+      let strainPart = base;
+
+      for (const { code, alias } of candidates) {
+        const regex = new RegExp(`(?:^|[_\\-\\s.])${escapeRegex(alias)}(?:$|[_\\-\\s.])`, 'i');
+        const match = base.match(regex);
+        if (match) {
+          detectedMarker = code;
+          const idx = match.index;
+          if (idx > 0) {
+            strainPart = base.slice(0, idx).replace(/[_\-\s.]+$/, '');
+          } else {
+            strainPart = base.replace(regex, '_').replace(/^[_\-\s.]+|[_\-\s.]+$/g, '');
+          }
+          break;
+        }
+      }
+
+      strainPart = strainPart.replace(/[_\-\s.](sg|seq|consensus|trimmed|f|r)$/i, '').trim();
+      if (!strainPart) strainPart = base;
+
+      return { strain: strainPart, marker: detectedMarker };
+    }
+
+    function parseFastaText(text) {
+      const lines = text.split(/\r?\n/);
+      const entries = [];
+      let currentHeader = null;
+      let currentSeq = [];
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        if (line.startsWith('>')) {
+          if (currentHeader !== null) {
+            entries.push({ header: currentHeader, sequence: currentSeq.join('') });
+          }
+          currentHeader = line.slice(1).trim();
+          currentSeq = [];
+        } else {
+          currentSeq.push(line.replace(/\s+/g, ''));
+        }
+      }
+      if (currentHeader !== null) {
+        entries.push({ header: currentHeader, sequence: currentSeq.join('') });
+      }
+      return entries;
+    }
+
+    function computeQC(sequence) {
+      const seq = (sequence || '').toUpperCase();
+      const length = seq.length;
+      const gaps = (seq.match(/-/g) || []).length;
+      const nCount = (seq.match(/N/g) || []).length;
+      const nPercent = length > 0 ? (nCount / length) * 100 : 0;
+      return {
+        length,
+        gaps,
+        nCount,
+        nPercent,
+        tooShort: length < 200,
+        highN: nPercent > 5,
+        hasGaps: gaps > 0,
+      };
+    }
+
+    function wrapSequence(seq, width = 80) {
+      const clean = (seq || '').replace(/\s+/g, '');
+      const lines = [];
+      for (let i = 0; i < clean.length; i += width) {
+        lines.push(clean.slice(i, i + width));
+      }
+      return lines.join('\n');
+    }
+
+    function generateMockDNA(length, seed, includeGaps = false) {
+      const bases = ['A', 'C', 'G', 'T'];
+      let seq = '';
+      let x = seed;
+      for (let i = 0; i < length; i++) {
+        x = (x * 1664525 + 1013904223) % 4294967296;
+        seq += bases[x % 4];
+      }
+      if (includeGaps) {
+        seq = 'NNN' + seq.slice(0, 140) + '---' + seq.slice(140) + 'NN';
+      }
+      return seq;
+    }
+
+    // =========================================================================
+    // File Upload & Sample Data
+    // =========================================================================
+
+    async function handleFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      let addedCount = 0;
+
+      for (const file of Array.from(fileList)) {
+        try {
+          const text = await file.text();
+          const entries = parseFastaText(text);
+          if (entries.length === 0) {
+            showToast(`No valid FASTA records found in ${file.name}`, 'warning');
+            continue;
+          }
+
+          const { strain, marker } = parseFilename(file.name);
+          const geneObj = getGeneByCode(marker);
+
+          entries.forEach((entry, idx) => {
+            const headerFirstToken = (entry.header || '').split(/\s+/)[0];
+            let seqIdBase = entries.length > 1 && headerFirstToken
+              ? `${headerFirstToken}_${marker}`
+              : (marker !== 'Other' ? `${strain}_${marker}` : strain);
+            if (entries.length > 1 && !headerFirstToken) seqIdBase = `${seqIdBase}_${idx + 1}`;
+
+            records.push({
+              uid: nextUid++,
+              selected: true,
+              filename: file.name,
+              sequenceId: sanitizeSequenceId(seqIdBase),
+              strain: strain,
+              isolate: '',
+              marker: marker,
+              sequence: entry.sequence.toUpperCase(),
+              organism: '',
+              geo_loc_name: '',
+              collection_date: '',
+              isolation_source: '',
+              host: '',
+              collected_by: '',
+              identified_by: '',
+              culture_collection: '',
+              note: '',
+              definition: geneObj ? geneObj.suffix : '',
+            });
+            addedCount++;
+          });
+        } catch (err) {
+          showToast(`Error reading ${file.name}: ${err.message}`, 'error');
+        }
+      }
+
+      if (addedCount > 0) {
+        saveWorkspaceToStorage();
+        showToast(`Loaded ${addedCount} sequence${addedCount > 1 ? 's' : ''}`, 'success');
+        renderAll();
+      }
+    }
+
+    function loadSampleData() {
+      const samples = [
+        {
+          filename: 'BB04_bloc_sg.fasta',
+          strain: 'BB04',
+          isolate: 'EPF-BB04',
+          marker: 'Bloc',
+          sequenceId: 'BB04_Bloc',
+          sequence: generateMockDNA(1120, 101, false),
+          organism: 'Beauveria bassiana',
+          geo_loc_name: 'India: Chandigarh',
+          collection_date: '2026-02-10',
+          isolation_source: 'mycosed insect cadaver',
+          host: 'Helicoverpa armigera',
+          collected_by: 'A. Sharma',
+          identified_by: 'R. Verma',
+          culture_collection: 'NFCCI:5412',
+          note: '',
+        },
+        {
+          filename: 'MA12_rpb1_sg.fasta',
+          strain: 'MA12',
+          isolate: 'EPF-MA12',
+          marker: 'RPB1',
+          sequenceId: 'MA12_RPB1',
+          sequence: generateMockDNA(685, 202, true),
+          organism: 'Metarhizium anisopliae',
+          geo_loc_name: 'India: Punjab',
+          collection_date: '2026-02-18',
+          isolation_source: 'agricultural soil',
+          host: 'Galleria mellonella',
+          collected_by: 'A. Sharma',
+          identified_by: 'R. Verma',
+          culture_collection: 'NFCCI:5418',
+          note: 'baited with Galleria larvae',
+        },
+        {
+          filename: 'CP09_tub2_sg.fasta',
+          strain: 'CP09',
+          isolate: 'EPF-CP09',
+          marker: 'TUB2',
+          sequenceId: 'CP09_TUB2',
+          sequence: generateMockDNA(492, 303, false),
+          organism: 'Cordyceps fumosorosea',
+          geo_loc_name: 'India: Himachal Pradesh',
+          collection_date: '2026-03-04',
+          isolation_source: 'infected whitefly nymph',
+          host: 'Bemisia tabaci',
+          collected_by: 'S. Kaur',
+          identified_by: 'R. Verma',
+          culture_collection: '',
+          note: '',
+        },
+        {
+          filename: 'BB04_its_sg.fasta',
+          strain: 'BB04',
+          isolate: 'EPF-BB04',
+          marker: 'ITS',
+          sequenceId: 'BB04_ITS',
+          sequence: generateMockDNA(558, 404, false),
+          organism: 'Beauveria bassiana',
+          geo_loc_name: 'India: Chandigarh',
+          collection_date: '2026-02-10',
+          isolation_source: 'mycosed insect cadaver',
+          host: 'Helicoverpa armigera',
+          collected_by: 'A. Sharma',
+          identified_by: 'R. Verma',
+          culture_collection: 'NFCCI:5412',
+          note: '',
+        },
+        {
+          filename: 'BB04_tef1_sg.fasta',
+          strain: 'BB04',
+          isolate: 'EPF-BB04',
+          marker: 'TEF1',
+          sequenceId: 'BB04_TEF1',
+          sequence: generateMockDNA(894, 505, false),
+          organism: 'Beauveria bassiana',
+          geo_loc_name: 'India: Chandigarh',
+          collection_date: '2026-02-10',
+          isolation_source: 'mycosed insect cadaver',
+          host: 'Helicoverpa armigera',
+          collected_by: 'A. Sharma',
+          identified_by: 'R. Verma',
+          culture_collection: 'NFCCI:5412',
+          note: '',
+        },
+      ];
+
+      samples.forEach((s) => {
+        const geneObj = getGeneByCode(s.marker);
+        records.push({
+          uid: nextUid++,
+          selected: true,
+          ...s,
+          definition: geneObj ? geneObj.suffix : '',
+        });
+      });
+
+      saveWorkspaceToStorage();
+      showToast('Loaded 5 entomopathogenic fungal sample sequences (Bloc, RPB1, TUB2, ITS, TEF1)', 'success');
+      renderAll();
+    }
+
+    // =========================================================================
+    // Filtering, Export Scope & Validation
+    // =========================================================================
+
+    function getVisibleRecords() {
+      const q = searchQuery.trim().toLowerCase();
+      return records.filter((r) => {
+        const matchesMarker = activeMarkerFilter === 'All' || r.marker === activeMarkerFilter;
+        const matchesQuery =
+          !q ||
+          r.sequenceId.toLowerCase().includes(q) ||
+          r.strain.toLowerCase().includes(q) ||
+          r.organism.toLowerCase().includes(q) ||
+          r.marker.toLowerCase().includes(q);
+        return matchesMarker && matchesQuery;
+      });
+    }
+
+    function getExportTargetRecords() {
+      const scope = exportScopeSelect.value;
+      if (scope === 'selected') {
+        const checked = records.filter((r) => r.selected);
+        return checked.length > 0 ? checked : [];
+      }
+      if (scope === 'filtered') {
+        return getVisibleRecords();
+      }
+      return records;
+    }
+
+    function validateRecords() {
+      const target = getExportTargetRecords();
+      if (target.length === 0) {
+        validationBanner.classList.add('hidden');
+        return { duplicateIds: new Set(), invalidIds: new Set() };
+      }
+
+      const idCounts = {};
+      const duplicateIds = new Set();
+      const invalidIds = new Set();
+      let missingOrganismCount = 0;
+      let shortSeqCount = 0;
+      let gapSeqCount = 0;
+
+      for (const r of target) {
+        const id = (r.sequenceId || '').trim();
+        idCounts[id] = (idCounts[id] || 0) + 1;
+        if (!id || /\s/.test(id) || id.length > 50 || /[^A-Za-z0-9_.\-]/.test(id)) {
+          invalidIds.add(r.uid);
+        }
+        if (!r.organism.trim()) missingOrganismCount++;
+        const qc = computeQC(r.sequence);
+        if (qc.tooShort) shortSeqCount++;
+        if (qc.hasGaps) gapSeqCount++;
+      }
+
+      for (const [id, count] of Object.entries(idCounts)) {
+        if (id && count > 1) duplicateIds.add(id);
+      }
+
+      const issues = [];
+      if (duplicateIds.size > 0) issues.push(`Duplicate Sequence_ID(s): ${Array.from(duplicateIds).join(', ')}`);
+      if (invalidIds.size > 0) issues.push(`${invalidIds.size} row(s) have invalid Sequence_IDs (1–50 chars, no spaces/special symbols).`);
+      if (missingOrganismCount > 0) issues.push(`${missingOrganismCount} row(s) are missing an Organism name (required by NCBI GenBank).`);
+      if (shortSeqCount > 0) issues.push(`${shortSeqCount} sequence(s) are shorter than 200 bp (GenBank minimum).`);
+      if (gapSeqCount > 0) issues.push(`${gapSeqCount} sequence(s) contain gap characters (-). Click "Clean Selected" to strip gaps.`);
+
+      if (issues.length > 0) {
+        validationBanner.className = 'rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-4 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        validationIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+        validationTitle.textContent = `Pre-Submission Check: ${issues.length} warning${issues.length > 1 ? 's' : ''} in export scope (${target.length} seqs)`;
+        validationList.innerHTML = issues.map((msg) => `<li>${msg}</li>`).join('');
+        validationBanner.classList.remove('hidden');
+      } else {
+        validationBanner.className = 'rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 p-3.5 text-sm flex items-center gap-3';
+        validationIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
+        validationTitle.textContent = `All ${target.length} sequence${target.length > 1 ? 's' : ''} in export scope passed NCBI GenBank checks!`;
+        validationList.innerHTML = '';
+        validationBanner.classList.remove('hidden');
+      }
+
+      return { duplicateIds, invalidIds };
+    }
+
+    // =========================================================================
+    // Rendering (Filter Pills, Bulk Dropdown, Table)
+    // =========================================================================
+
+    function buildMarkerOptionsHtml(selectedCode, includeKeepOption = false) {
+      let html = includeKeepOption ? '<option value="">-- Keep Existing --</option>' : '';
+      geneLibrary.forEach((g) => {
+        html += `<option value="${escapeHtml(g.code)}" ${selectedCode === g.code ? 'selected' : ''}>${escapeHtml(g.code)} (${escapeHtml(g.name)})</option>`;
+      });
+      html += `<option value="Other" ${selectedCode === 'Other' ? 'selected' : ''}>Other</option>`;
+      html += `<option value="__ADD_CUSTOM__">+ Add Custom Gene...</option>`;
+      return html;
+    }
+
+    function renderBulkMarkerDropdown() {
+      const current = bulkMarkerSelect.value;
+      bulkMarkerSelect.innerHTML = buildMarkerOptionsHtml(current, true);
+    }
+
+    function renderFilterPills() {
+      const counts = { All: records.length };
+      records.forEach((r) => {
+        counts[r.marker] = (counts[r.marker] || 0) + 1;
+      });
+
+      const loadedMarkers = Object.keys(counts).filter((k) => k !== 'All');
+      const markersToShow = ['All', ...loadedMarkers];
+      if (!markersToShow.includes(activeMarkerFilter)) {
+        activeMarkerFilter = 'All';
+      }
+
+      markerFilterPills.innerHTML = markersToShow
+        .map((m) => {
+          const isActive = m === activeMarkerFilter;
+          const activeClass = isActive
+            ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
+            : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100';
+          return `<button type="button" data-marker="${escapeHtml(m)}" class="filter-pill px-3 py-1 text-xs font-medium rounded-full border transition ${activeClass}">
+            ${escapeHtml(m)} <span class="ml-1 opacity-80">(${counts[m] || 0})</span>
+          </button>`;
+        })
+        .join('');
+
+      markerFilterPills.querySelectorAll('.filter-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeMarkerFilter = btn.dataset.marker;
+          renderAll();
+        });
+      });
+    }
+
+    function renderTable() {
+      const visible = getVisibleRecords();
+      const { duplicateIds, invalidIds } = validateRecords();
+
+      if (records.length === 0) {
+        tableBody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+      }
+
+      const allVisibleSelected = visible.length > 0 && visible.every((r) => r.selected);
+      const someVisibleSelected = visible.some((r) => r.selected);
+      selectAllCheckbox.checked = allVisibleSelected;
+      selectAllCheckbox.indeterminate = someVisibleSelected && !allVisibleSelected;
+
+      const selectedCount = records.filter((r) => r.selected).length;
+      bulkSelectedBadge.textContent = `${selectedCount} row${selectedCount !== 1 ? 's' : ''} selected`;
+      document.getElementById('btnDeleteSelected').disabled = selectedCount === 0;
+
+      const exportTarget = getExportTargetRecords();
+      const exportDisabled = exportTarget.length === 0;
+      document.getElementById('btnPreview').disabled = exportDisabled;
+      document.getElementById('btnExportAnnotated').disabled = exportDisabled;
+      document.getElementById('btnExportClean').disabled = exportDisabled;
+      document.getElementById('btnExportTSV').disabled = exportDisabled;
+      exportTargetBadge.textContent = `${exportTarget.length} sequence${exportTarget.length !== 1 ? 's' : ''} ready`;
+
+      tableBody.innerHTML = visible
+        .map((r) => {
+          const qc = computeQC(r.sequence);
+          const isDup = duplicateIds.has(r.sequenceId.trim());
+          const isInvalid = invalidIds.has(r.uid);
+          const idBorder = isDup || isInvalid ? 'border-rose-400 bg-rose-50/60 focus:ring-rose-500' : 'border-slate-200 focus:ring-teal-500';
+
+          const badges = [];
+          if (qc.tooShort) badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-700">&lt;200bp</span>`);
+          if (qc.highN) badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800">N:${qc.nPercent.toFixed(1)}%</span>`);
+          if (qc.hasGaps) badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-orange-100 text-orange-800">Gaps:${qc.gaps}</span>`);
+          if (badges.length === 0) badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800">QC OK</span>`);
+
+          return `
+            <tr data-uid="${r.uid}" class="${r.selected ? 'bg-teal-50/35' : 'hover:bg-slate-50'} transition-colors">
+              <td class="py-2 px-3 text-center">
+                <input type="checkbox" class="row-checkbox w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 cursor-pointer" ${r.selected ? 'checked' : ''} />
+              </td>
+              <td class="py-2 px-1.5">
+                <input type="text" data-field="sequenceId" value="${escapeHtml(r.sequenceId)}" class="cell-input w-full px-2 py-1 font-mono text-xs rounded-md border ${idBorder} focus:outline-none focus:ring-2" />
+              </td>
+              <td class="py-2 px-1.5">
+                <input type="text" data-field="strain" value="${escapeHtml(r.strain)}" class="cell-input w-full px-2 py-1 text-xs rounded-md border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </td>
+              <td class="py-2 px-1.5">
+                <input type="text" data-field="isolate" value="${escapeHtml(r.isolate)}" placeholder="optional" class="cell-input w-full px-2 py-1 text-xs rounded-md border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </td>
+              <td class="py-2 px-1.5">
+                <select data-field="marker" class="cell-select w-full px-2 py-1 text-xs rounded-md border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                  ${buildMarkerOptionsHtml(r.marker, false)}
+                </select>
+              </td>
+              <td class="py-2 px-1.5">
+                <div class="flex flex-col gap-1">
+                  <span class="font-mono text-xs font-medium text-slate-700">${qc.length} bp</span>
+                  <div class="flex flex-wrap gap-1">${badges.join('')}</div>
+                </div>
+              </td>
+              <td class="py-2 px-1.5">
+                <input type="text" data-field="organism" value="${escapeHtml(r.organism)}" placeholder="Genus species" class="cell-input w-full px-2 py-1 text-xs italic rounded-md border ${!r.organism.trim() ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200'} focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </td>
+              <td class="py-2 px-1.5">
+                <input type="text" data-field="geo_loc_name" value="${escapeHtml(r.geo_loc_name)}" placeholder="India: Chandigarh" class="cell-input w-full px-2 py-1 text-xs rounded-md border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </td>
+              <td class="py-2 px-1.5">
+                <input type="text" data-field="collection_date" value="${escapeHtml(r.collection_date)}" placeholder="YYYY-MM-DD" class="cell-input w-full px-2 py-1 text-xs rounded-md border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </td>
+              <td class="py-2 px-1.5">
+                <input type="text" data-field="isolation_source" value="${escapeHtml(r.isolation_source)}" placeholder="soil, insect..." class="cell-input w-full px-2 py-1 text-xs rounded-md border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </td>
+              <td class="py-2 px-1.5">
+                <input type="text" data-field="host" value="${escapeHtml(r.host)}" placeholder="insect host" class="cell-input w-full px-2 py-1 text-xs italic rounded-md border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </td>
+              <td class="py-2 px-1.5">
+                <input type="text" data-field="culture_collection" value="${escapeHtml(r.culture_collection)}" placeholder="NFCCI:..." class="cell-input w-full px-2 py-1 text-xs rounded-md border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </td>
+              <td class="py-2 px-1.5">
+                <input type="text" data-field="definition" value="${escapeHtml(r.definition)}" class="cell-input w-full px-2 py-1 text-xs rounded-md border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function renderAll() {
+      updateCustomGeneBadge();
+      renderBulkMarkerDropdown();
+      renderFilterPills();
+      renderTable();
+    }
+
+    // =========================================================================
+    // Gene Library Manager Modal Logic
+    // =========================================================================
+
+    function resetGeneForm() {
+      document.getElementById('editGeneOriginalCode').value = '';
+      document.getElementById('geneCodeInput').value = '';
+      document.getElementById('geneNameInput').value = '';
+      document.getElementById('geneCategoryInput').value = 'Custom';
+      document.getElementById('geneAliasesInput').value = '';
+      document.getElementById('geneSuffixInput').value = '';
+      document.getElementById('geneFormTitle').textContent = 'Add Custom Gene';
+      document.getElementById('btnCancelGeneEdit').classList.add('hidden');
+    }
+
+    function renderGeneLibraryList() {
+      const q = geneSearchInput.value.trim().toLowerCase();
+      const filtered = geneLibrary.filter((g) => {
+        if (!q) return true;
+        return (
+          g.code.toLowerCase().includes(q) ||
+          g.name.toLowerCase().includes(q) ||
+          (g.category || '').toLowerCase().includes(q) ||
+          (g.aliases || []).some((a) => a.toLowerCase().includes(q))
+        );
+      });
+
+      if (filtered.length === 0) {
+        geneListContainer.innerHTML = `<p class="text-sm text-slate-500 text-center py-6">No genes match your search.</p>`;
+        return;
+      }
+
+      geneListContainer.innerHTML = filtered
+        .map((g) => {
+          const badge = g.isCustom
+            ? `<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-teal-100 text-teal-800">Custom</span>`
+            : `<span class="px-1.5 py-0.5 text-[10px] font-medium rounded bg-slate-100 text-slate-600">${escapeHtml(g.category || 'Built-in')}</span>`;
+
+          return `
+            <div class="p-3 rounded-xl border border-slate-200 bg-white hover:border-teal-300 transition flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-sm font-bold text-slate-900">${escapeHtml(g.code)}</span>
+                  <span class="text-xs font-medium text-slate-700">${escapeHtml(g.name)}</span>
+                  ${badge}
+                </div>
+                <p class="text-[11px] text-slate-500 truncate"><strong class="text-slate-600">Aliases:</strong> <span class="font-mono">${escapeHtml((g.aliases || []).join(', '))}</span></p>
+                <p class="text-[11px] text-slate-500 line-clamp-2"><strong class="text-slate-600">NCBI Suffix:</strong> ${escapeHtml(g.suffix || '(none)')}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-action="edit" data-code="${escapeHtml(g.code)}" class="gene-action-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Edit</button>
+                ${
+                  g.isCustom
+                    ? `<button type="button" data-action="delete" data-code="${escapeHtml(g.code)}" class="gene-action-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 transition">Delete</button>`
+                    : ''
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function openGeneModal() {
+      resetGeneForm();
+      renderGeneLibraryList();
+      geneModal.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // Output Generators (Annotated FASTA, Clean Portal FASTA, Source Modifiers TSV)
+    // =========================================================================
+
+    function generateAnnotatedFasta(targetRecords) {
+      return targetRecords
+        .map((r) => {
+          const mods = [];
+          if (r.organism.trim()) mods.push(`[organism=${r.organism.trim()}]`);
+          if (r.strain.trim()) mods.push(`[strain=${r.strain.trim()}]`);
+          if (r.isolate.trim()) mods.push(`[isolate=${r.isolate.trim()}]`);
+          if (r.geo_loc_name.trim()) mods.push(`[geo_loc_name=${r.geo_loc_name.trim()}]`);
+          if (r.collection_date.trim()) mods.push(`[collection-date=${r.collection_date.trim()}]`);
+          if (r.isolation_source.trim()) mods.push(`[isolation-source=${r.isolation_source.trim()}]`);
+          if (r.host.trim()) mods.push(`[host=${r.host.trim()}]`);
+          if (r.collected_by.trim()) mods.push(`[collected-by=${r.collected_by.trim()}]`);
+          if (r.identified_by.trim()) mods.push(`[identified-by=${r.identified_by.trim()}]`);
+          if (r.culture_collection.trim()) mods.push(`[culture-collection=${r.culture_collection.trim()}]`);
+          if (r.note.trim()) mods.push(`[note=${r.note.trim()}]`);
+
+          const headerParts = [`>${r.sequenceId.trim()}`, ...mods];
+          if (r.definition.trim()) headerParts.push(r.definition.trim());
+          return `${headerParts.join(' ')}\n${wrapSequence(r.sequence, 80)}`;
+        })
+        .join('\n');
+    }
+
+    function generateCleanPortalFasta(targetRecords) {
+      return targetRecords
+        .map((r) => `>${r.sequenceId.trim()}\n${wrapSequence(r.sequence, 80)}`)
+        .join('\n');
+    }
+
+    function generateSourceModifiersTSV(targetRecords) {
+      const requiredCols = [
+        { header: 'Sequence_ID', key: 'sequenceId' },
+        { header: 'Organism', key: 'organism' },
+        { header: 'strain', key: 'strain' },
+        { header: 'geo_loc_name', key: 'geo_loc_name' },
+      ];
+
+      const optionalCols = [
+        { header: 'isolate', key: 'isolate' },
+        { header: 'collection_date', key: 'collection_date' },
+        { header: 'isolation_source', key: 'isolation_source' },
+        { header: 'host', key: 'host' },
+        { header: 'collected_by', key: 'collected_by' },
+        { header: 'identified_by', key: 'identified_by' },
+        { header: 'culture_collection', key: 'culture_collection' },
+        { header: 'note', key: 'note' },
+      ];
+
+      const activeCols = [
+        ...requiredCols,
+        ...optionalCols.filter((col) => targetRecords.some((r) => (r[col.key] || '').trim() !== '')),
+      ];
+
+      const headerLine = activeCols.map((c) => c.header).join('\t');
+      const dataLines = targetRecords.map((r) =>
+        activeCols.map((c) => (r[c.key] || '').replace(/[\t\r\n]+/g, ' ').trim()).join('\t')
+      );
+
+      return [headerLine, ...dataLines].join('\n');
+    }
+
+    function getExportFilenamePrefix() {
+      const scope = exportScopeSelect.value;
+      if (scope === 'filtered' && activeMarkerFilter !== 'All') {
+        return `ncbi_${activeMarkerFilter.toLowerCase()}`;
+      }
+      return 'ncbi_submission';
+    }
+
+    function downloadTextFile(content, filename, mimeType = 'text/plain;charset=utf-8') {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function copyToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied to clipboard!', 'success');
+      } catch (err) {
+        showToast('Failed to copy text', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+
+    // Drag & Drop + File Picker
+    dropZone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      handleFiles(e.target.files);
+      fileInput.value = '';
+    });
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-teal-500', 'bg-teal-50/40');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-teal-500', 'bg-teal-50/40');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-teal-500', 'bg-teal-50/40');
+      handleFiles(e.dataTransfer.files);
+    });
+
+    // Header Buttons
+    document.getElementById('btnGeneLibrary').addEventListener('click', openGeneModal);
+    document.getElementById('btnLoadSample').addEventListener('click', loadSampleData);
+    document.getElementById('btnClearWorkspace').addEventListener('click', () => {
+      if (records.length === 0) {
+        showToast('Workspace is already empty.', 'info');
+        return;
+      }
+      openConfirmModal(
+        'Clear Entire Workspace?',
+        `This will remove all ${records.length} loaded sequence(s) from your workspace. Your custom Gene Library will be kept.`,
+        () => {
+          records = [];
+          saveWorkspaceToStorage();
+          renderAll();
+          showToast('Workspace cleared.', 'info');
+        }
+      );
+    });
+
+    // Export / Import Workspace JSON (includes custom genes!)
+    document.getElementById('btnSaveSession').addEventListener('click', () => {
+      const payload = JSON.stringify(
+        { version: 2, savedAt: new Date().toISOString(), geneLibrary, records },
+        null,
+        2
+      );
+      downloadTextFile(payload, 'ncbi_fungal_workspace.json', 'application/json');
+      showToast('Exported workspace & custom genes (.json)', 'success');
+    });
+
+    document.getElementById('inputLoadSession').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (Array.isArray(data.geneLibrary) && data.geneLibrary.length > 0) {
+          geneLibrary = data.geneLibrary;
+          saveGeneLibraryToStorage();
+        }
+        if (Array.isArray(data.records)) {
+          records = data.records.map((r) => ({ ...r, uid: nextUid++ }));
+          saveWorkspaceToStorage();
+        }
+        renderAll();
+        showToast(`Imported ${records.length} sequence(s) & gene library.`, 'success');
+      } catch (err) {
+        showToast('Invalid workspace JSON file.', 'error');
+      }
+      e.target.value = '';
+    });
+
+    // Search & Export Scope
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderTable();
+    });
+    exportScopeSelect.addEventListener('change', renderTable);
+
+    // Select All Visible
+    selectAllCheckbox.addEventListener('change', (e) => {
+      const checked = e.target.checked;
+      getVisibleRecords().forEach((r) => (r.selected = checked));
+      saveWorkspaceToStorage();
+      renderTable();
+    });
+
+    // Delegated Table Events
+    tableBody.addEventListener('change', (e) => {
+      const tr = e.target.closest('tr');
+      if (!tr) return;
+      const uid = Number(tr.dataset.uid);
+      const record = records.find((r) => r.uid === uid);
+      if (!record) return;
+
+      if (e.target.classList.contains('row-checkbox')) {
+        record.selected = e.target.checked;
+        saveWorkspaceToStorage();
+        renderTable();
+      } else if (e.target.classList.contains('cell-select')) {
+        if (e.target.value === '__ADD_CUSTOM__') {
+          e.target.value = record.marker;
+          openGeneModal();
+          return;
+        }
+        const oldGene = getGeneByCode(record.marker);
+        const newMarker = e.target.value;
+        const newGene = getGeneByCode(newMarker);
+        record.marker = newMarker;
+        if (!record.definition.trim() || (oldGene && record.definition === oldGene.suffix)) {
+          record.definition = newGene ? newGene.suffix : '';
+        }
+        saveWorkspaceToStorage();
+        renderAll();
+      }
+    });
+
+    tableBody.addEventListener('input', (e) => {
+      if (!e.target.classList.contains('cell-input')) return;
+      const tr = e.target.closest('tr');
+      if (!tr) return;
+      const uid = Number(tr.dataset.uid);
+      const record = records.find((r) => r.uid === uid);
+      if (!record) return;
+
+      record[e.target.dataset.field] = e.target.value;
+      saveWorkspaceToStorage();
+      validateRecords();
+    });
+
+    // Bulk Annotation Panel
+    document.getElementById('btnToggleBulk').addEventListener('click', () => {
+      const isHidden = bulkPanel.classList.toggle('hidden');
+      bulkChevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+    });
+
+    bulkMarkerSelect.addEventListener('change', (e) => {
+      if (e.target.value === '__ADD_CUSTOM__') {
+        e.target.value = '';
+        openGeneModal();
+      }
+    });
+
+    document.getElementById('btnClearBulk').addEventListener('click', () => {
+      [
+        'bulkOrganism', 'bulkMarker', 'bulkStrain', 'bulkIsolate', 'bulkGeoLoc',
+        'bulkDate', 'bulkIsoSource', 'bulkHost', 'bulkCollectedBy',
+        'bulkIdentifiedBy', 'bulkCultureCollection', 'bulkNote',
+      ].forEach((id) => (document.getElementById(id).value = ''));
+    });
+
+    document.getElementById('btnApplyBulk').addEventListener('click', () => {
+      const selected = records.filter((r) => r.selected);
+      if (selected.length === 0) {
+        showToast('Please select at least one row to bulk annotate.', 'warning');
+        return;
+      }
+
+      const updates = {
+        organism: document.getElementById('bulkOrganism').value.trim(),
+        marker: bulkMarkerSelect.value.trim(),
+        strain: document.getElementById('bulkStrain').value.trim(),
+        isolate: document.getElementById('bulkIsolate').value.trim(),
+        geo_loc_name: document.getElementById('bulkGeoLoc').value.trim(),
+        collection_date: document.getElementById('bulkDate').value.trim(),
+        isolation_source: document.getElementById('bulkIsoSource').value.trim(),
+        host: document.getElementById('bulkHost').value.trim(),
+        collected_by: document.getElementById('bulkCollectedBy').value.trim(),
+        identified_by: document.getElementById('bulkIdentifiedBy').value.trim(),
+        culture_collection: document.getElementById('bulkCultureCollection').value.trim(),
+        note: document.getElementById('bulkNote').value.trim(),
+      };
+
+      const nonEmptyKeys = Object.keys(updates).filter((k) => updates[k] !== '');
+      if (nonEmptyKeys.length === 0) {
+        showToast('Enter at least one field in the bulk panel to apply.', 'warning');
+        return;
+      }
+
+      selected.forEach((r) => {
+        nonEmptyKeys.forEach((k) => {
+          if (k === 'marker') {
+            const newGene = getGeneByCode(updates.marker);
+            r.marker = updates.marker;
+            if (newGene) r.definition = newGene.suffix;
+          } else {
+            r[k] = updates[k];
+          }
+        });
+      });
+
+      saveWorkspaceToStorage();
+      renderAll();
+      showToast(`Applied ${nonEmptyKeys.length} field(s) to ${selected.length} selected row(s).`, 'success');
+    });
+
+    // Clean Selected Sequences
+    document.getElementById('btnCleanSeqs').addEventListener('click', () => {
+      const target = getExportTargetRecords();
+      if (target.length === 0) {
+        showToast('No sequences in export scope to clean.', 'warning');
+        return;
+      }
+      let modified = 0;
+      target.forEach((r) => {
+        const cleaned = r.sequence.replace(/[-\s]+/g, '').toUpperCase().replace(/^N+|N+$/g, '');
+        if (cleaned !== r.sequence) {
+          r.sequence = cleaned;
+          modified++;
+        }
+      });
+      if (modified > 0) {
+        saveWorkspaceToStorage();
+        renderTable();
+        showToast(`Cleaned gaps, whitespace & terminal Ns in ${modified} sequence(s).`, 'success');
+      } else {
+        showToast('All target sequences are already clean!', 'info');
+      }
+    });
+
+    // Delete Selected Rows
+    document.getElementById('btnDeleteSelected').addEventListener('click', () => {
+      const selectedCount = records.filter((r) => r.selected).length;
+      if (selectedCount === 0) return;
+      openConfirmModal(
+        'Delete Selected Sequences?',
+        `Remove ${selectedCount} selected sequence${selectedCount > 1 ? 's' : ''} from the table? This cannot be undone.`,
+        () => {
+          records = records.filter((r) => !r.selected);
+          saveWorkspaceToStorage();
+          renderAll();
+          showToast(`Deleted ${selectedCount} sequence(s).`, 'info');
+        }
+      );
+    });
+
+    // Gene Library Modal Events
+    document.getElementById('btnCloseGeneModal').addEventListener('click', () => geneModal.classList.add('hidden'));
+    document.getElementById('btnCancelGeneEdit').addEventListener('click', resetGeneForm);
+    geneSearchInput.addEventListener('input', renderGeneLibraryList);
+
+    document.getElementById('btnSaveGene').addEventListener('click', () => {
+      const originalCode = document.getElementById('editGeneOriginalCode').value.trim();
+      const code = document.getElementById('geneCodeInput').value.trim();
+      const name = document.getElementById('geneNameInput').value.trim();
+      const category = document.getElementById('geneCategoryInput').value;
+      const aliases = document.getElementById('geneAliasesInput').value
+        .split(',')
+        .map((a) => a.trim().toLowerCase())
+        .filter(Boolean);
+      const suffix = document.getElementById('geneSuffixInput').value.trim();
+
+      if (!code || !name) {
+        showToast('Gene Code and Full Display Name are required.', 'warning');
+        return;
+      }
+
+      if (originalCode) {
+        const idx = geneLibrary.findIndex((g) => g.code === originalCode);
+        if (idx !== -1) {
+          geneLibrary[idx] = { ...geneLibrary[idx], code, name, category, aliases, suffix };
+          showToast(`Updated gene "${code}" in library.`, 'success');
+        }
+      } else {
+        if (geneLibrary.some((g) => g.code.toLowerCase() === code.toLowerCase())) {
+          showToast(`Gene code "${code}" already exists. Edit it instead.`, 'warning');
+          return;
+        }
+        geneLibrary.unshift({ code, name, category, aliases, suffix, isCustom: true });
+        showToast(`Added custom gene "${code}" to library.`, 'success');
+      }
+
+      saveGeneLibraryToStorage();
+      resetGeneForm();
+      renderGeneLibraryList();
+      renderAll();
+    });
+
+    geneListContainer.addEventListener('click', (e) => {
+      const btn = e.target.closest('.gene-action-btn');
+      if (!btn) return;
+      const code = btn.dataset.code;
+      const action = btn.dataset.action;
+      const gene = getGeneByCode(code);
+      if (!gene) return;
+
+      if (action === 'edit') {
+        document.getElementById('editGeneOriginalCode').value = gene.code;
+        document.getElementById('geneCodeInput').value = gene.code;
+        document.getElementById('geneNameInput').value = gene.name;
+        document.getElementById('geneCategoryInput').value = gene.category || 'Custom';
+        document.getElementById('geneAliasesInput').value = (gene.aliases || []).join(', ');
+        document.getElementById('geneSuffixInput').value = gene.suffix || '';
+        document.getElementById('geneFormTitle').textContent = `Edit Gene: ${gene.code}`;
+        document.getElementById('btnCancelGeneEdit').classList.remove('hidden');
+      } else if (action === 'delete') {
+        openConfirmModal(
+          `Delete Custom Gene "${gene.code}"?`,
+          'This will remove the custom gene from your browser library. Existing sequences will keep their current text.',
+          () => {
+            geneLibrary = geneLibrary.filter((g) => g.code !== gene.code);
+            saveGeneLibraryToStorage();
+            renderGeneLibraryList();
+            renderAll();
+            showToast(`Deleted custom gene "${gene.code}".`, 'info');
+          }
+        );
+      }
+    });
+
+    document.getElementById('btnResetGenes').addEventListener('click', () => {
+      openConfirmModal(
+        'Reset Gene Library to Defaults?',
+        'This will remove all custom genes and restore the 21 built-in fungal & entomopathogenic markers to their default settings.',
+        () => {
+          geneLibrary = JSON.parse(JSON.stringify(DEFAULT_GENE_LIBRARY));
+          saveGeneLibraryToStorage();
+          resetGeneForm();
+          renderGeneLibraryList();
+          renderAll();
+          showToast('Gene Library reset to defaults.', 'info');
+        }
+      );
+    });
+
+    document.getElementById('btnRescanFilenames').addEventListener('click', () => {
+      if (records.length === 0) {
+        showToast('No loaded sequences to re-scan.', 'warning');
+        return;
+      }
+      let updatedCount = 0;
+      records.forEach((r) => {
+        if (!r.filename) return;
+        const { marker } = parseFilename(r.filename);
+        if (marker !== 'Other' && marker !== r.marker) {
+          r.marker = marker;
+          const geneObj = getGeneByCode(marker);
+          if (geneObj) r.definition = geneObj.suffix;
+          updatedCount++;
+        }
+      });
+      saveWorkspaceToStorage();
+      renderAll();
+      showToast(
+        updatedCount > 0
+          ? `Re-scanned filenames and updated ${updatedCount} sequence(s)!`
+          : 'Re-scan complete. All filenames already matched.',
+        updatedCount > 0 ? 'success' : 'info'
+      );
+    });
+
+    // Confirmation Modal Buttons
+    document.getElementById('btnCancelConfirm').addEventListener('click', () => {
+      confirmModal.classList.add('hidden');
+      pendingConfirmCallback = null;
+    });
+    document.getElementById('btnProceedConfirm').addEventListener('click', () => {
+      confirmModal.classList.add('hidden');
+      if (typeof pendingConfirmCallback === 'function') {
+        pendingConfirmCallback();
+      }
+      pendingConfirmCallback = null;
+    });
+
+    // Direct Export Buttons
+    document.getElementById('btnExportAnnotated').addEventListener('click', () => {
+      const target = getExportTargetRecords();
+      if (target.length === 0) return;
+      downloadTextFile(generateAnnotatedFasta(target), `${getExportFilenamePrefix()}_annotated.fasta`);
+      showToast(`Exported Annotated FASTA (${target.length} sequences)`, 'success');
+    });
+
+    document.getElementById('btnExportClean').addEventListener('click', () => {
+      const target = getExportTargetRecords();
+      if (target.length === 0) return;
+      downloadTextFile(generateCleanPortalFasta(target), `${getExportFilenamePrefix()}_portal_clean.fasta`);
+      showToast(`Exported Clean Portal FASTA (${target.length} sequences)`, 'success');
+    });
+
+    document.getElementById('btnExportTSV').addEventListener('click', () => {
+      const target = getExportTargetRecords();
+      if (target.length === 0) return;
+      downloadTextFile(
+        generateSourceModifiersTSV(target),
+        `${getExportFilenamePrefix()}_source_modifiers.tsv`,
+        'text/tab-separated-values;charset=utf-8'
+      );
+      showToast(`Exported Source Modifiers TSV (${target.length} sequences)`, 'success');
+    });
+
+    // Preview Modal Logic
+    function updatePreviewContent() {
+      const target = getExportTargetRecords();
+      previewSubtitle.textContent = `Showing ${target.length} sequence${target.length !== 1 ? 's' : ''}`;
+
+      if (activePreviewTab === 'annotated') previewCode.textContent = generateAnnotatedFasta(target);
+      else if (activePreviewTab === 'clean') previewCode.textContent = generateCleanPortalFasta(target);
+      else previewCode.textContent = generateSourceModifiersTSV(target);
+
+      document.querySelectorAll('.preview-tab').forEach((tab) => {
+        const isActive = tab.dataset.tab === activePreviewTab;
+        tab.className = isActive
+          ? 'preview-tab px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-teal-600 text-teal-700 bg-white'
+          : 'preview-tab px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-800';
+      });
+    }
+
+    document.getElementById('btnPreview').addEventListener('click', () => {
+      if (getExportTargetRecords().length === 0) return;
+      updatePreviewContent();
+      previewModal.classList.remove('hidden');
+    });
+    document.getElementById('btnClosePreview').addEventListener('click', () => previewModal.classList.add('hidden'));
+    document.querySelectorAll('.preview-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        activePreviewTab = tab.dataset.tab;
+        updatePreviewContent();
+      });
+    });
+    document.getElementById('btnCopyPreview').addEventListener('click', () => copyToClipboard(previewCode.textContent));
+    document.getElementById('btnDownloadPreview').addEventListener('click', () => {
+      const prefix = getExportFilenamePrefix();
+      if (activePreviewTab === 'annotated') downloadTextFile(previewCode.textContent, `${prefix}_annotated.fasta`);
+      else if (activePreviewTab === 'clean') downloadTextFile(previewCode.textContent, `${prefix}_portal_clean.fasta`);
+      else downloadTextFile(previewCode.textContent, `${prefix}_source_modifiers.tsv`, 'text/tab-separated-values;charset=utf-8');
+      showToast('File downloaded!', 'success');
+    });
+
+    // Initialize Application
+    loadGeneLibraryFromStorage();
+    loadWorkspaceFromStorage();
+    renderAll();
+  </script>
+</body>
+</html>
