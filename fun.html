@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thank You for Donating ₹500! | Secret Santa 2026</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Mountains of Christmas, Playfair Display, and Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Custom Theme Variables & Typography */
+        :root {
+            --pine-dark: #061a14;
+            --pine-mid: #0c2e22;
+            --crimson: #b91c1c;
+            --gold: #f59e0b;
+            --gold-light: #fde68a;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: radial-gradient(circle at top center, #11382a 0%, #061a14 55%, #030e0b 100%);
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .font-festive {
+            font-family: 'Mountains of Christmas', cursive;
+        }
+
+        .font-serif-holiday {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Frosted Glassmorphism */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(253, 230, 138, 0.2);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+        }
+
+        .glass-card-red {
+            background: linear-gradient(135deg, rgba(185, 28, 28, 0.28), rgba(127, 29, 29, 0.42));
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(253, 230, 138, 0.35);
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Twinkling Fairy Lights */
+        .fairy-lights-wrapper {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 44px;
+            z-index: 40;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .light-wire {
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            width: 104%;
+            margin-left: -2%;
+            border-top: 2px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .bulb {
+            position: relative;
+            width: 12px;
+            height: 20px;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            margin-top: 2px;
+            animation: twinkle 1.8s infinite ease-in-out alternate;
+        }
+
+        .bulb::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: 3px;
+            width: 6px;
+            height: 6px;
+            background: #334155;
+            border-radius: 2px;
+        }
+
+        .bulb:nth-child(4n+1) { background: #ef4444; box-shadow: 0 0 14px 3px rgba(239, 68, 68, 0.85); animation-delay: 0s; }
+        .bulb:nth-child(4n+2) { background: #fbbf24; box-shadow: 0 0 14px 3px rgba(251, 191, 36, 0.85); animation-delay: 0.45s; }
+        .bulb:nth-child(4n+3) { background: #22c55e; box-shadow: 0 0 14px 3px rgba(34, 197, 94, 0.85); animation-delay: 0.9s; }
+        .bulb:nth-child(4n+4) { background: #38bdf8; box-shadow: 0 0 14px 3px rgba(56, 189, 248, 0.85); animation-delay: 1.35s; }
+
+        @keyframes twinkle {
+            0% { opacity: 0.45; transform: scale(0.92); }
+            100% { opacity: 1; transform: scale(1.08); }
+        }
+
+        /* 3D Flip Cards for Good Wishes */
+        .flip-card {
+            perspective: 1000px;
+            height: 230px;
+            cursor: pointer;
+        }
+
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.7s cubic-bezier(0.23, 1, 0.32, 1);
+            transform-style: preserve-3d;
+        }
+
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 1.25rem;
+        }
+
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Mystery Gift Box Animations */
+        .gift-box {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .gift-box:hover:not(.opened) {
+            transform: translateY(-6px) rotate(-1deg);
+            box-shadow: 0 18px 35px rgba(245, 158, 11, 0.25);
+        }
+
+        .gift-box.opened {
+            animation: popReveal 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popReveal {
+            0% { transform: scale(0.92); }
+            60% { transform: scale(1.04); }
+            100% { transform: scale(1); }
+        }
+
+        /* Subtle Floating Animation */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+
+        /* Background Canvas Layers */
+        #snowCanvas, #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        #snowCanvas { z-index: 1; }
+        #confettiCanvas { z-index: 50; }
+    </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-emerald-950">
+
+    <!-- Snowfall Canvas -->
+    <canvas id="snowCanvas"></canvas>
+    <!-- Confetti Cannon Canvas -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Twinkling Christmas Fairy Lights -->
+    <div class="fairy-lights-wrapper" aria-hidden="true">
+        <div class="light-wire" id="fairyLightsRow"></div>
+    </div>
+
+    <!-- Main Content Wrapper -->
+    <main class="relative z-10">
+
+        <!-- =========================================================
+             1. HERO SECTION (IMMEDIATELY VISIBLE ABOVE THE FOLD)
+        ========================================================== -->
+        <section id="hero" class="min-h-screen flex flex-col items-center justify-center px-4 pt-16 pb-10 text-center">
+            <div class="max-w-4xl mx-auto w-full">
+                <!-- Festive Top Pill -->
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/15 border border-amber-300/40 text-amber-200 text-xs sm:text-sm font-medium mb-6 shadow-lg">
+                    <span>🎅</span>
+                    <span>North Pole Treasury • Verified Contribution</span>
+                    <span>✨</span>
+                </div>
+
+                <!-- Main Headline -->
+                <h1 class="font-festive text-4xl sm:text-6xl md:text-7xl font-bold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 drop-shadow-[0_4px_20px_rgba(251,191,36,0.35)] leading-tight mb-4">
+                    Thank You for Donating ₹500 for Secret Santa!
+                </h1>
+
+                <!-- Playful Subheadline -->
+                <p class="text-base sm:text-lg md:text-xl text-emerald-100/90 max-w-2xl mx-auto mb-8 leading-relaxed">
+                    <span class="font-semibold text-amber-300">Official Nice List Status: Confirmed!</span>
+                    Santa’s elves (and your Secret Santa) appreciate your generosity. Your holiday karma is now officially glowing.
+                </p>
+
+                <!-- Official Secret Santa Contribution Badge / Receipt -->
+                <div class="glass-card-red max-w-lg mx-auto rounded-3xl p-6 sm:p-8 text-left relative overflow-hidden mb-10 animate-float">
+                    <!-- Decorative Corner Sparkle -->
+                    <div class="absolute -top-6 -right-6 w-28 h-28 bg-amber-400/20 rounded-full blur-2xl pointer-events-none"></div>
+
+                    <div class="flex items-center justify-between border-b border-amber-200/25 pb-4 mb-4">
+                        <div>
+                            <p class="text-xs uppercase tracking-widest text-amber-200/80 font-semibold">Official Holiday Receipt</p>
+                            <h2 class="font-serif-holiday text-xl sm:text-2xl font-bold text-white">Secret Santa Fund 2026</h2>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-300/50 flex items-center justify-center text-2xl shadow-inner">
+                            🎁
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 text-sm sm:text-base">
+                        <div class="flex justify-between items-center">
+                            <span class="text-red-100/80">Contribution Amount</span>
+                            <span class="font-bold text-xl text-amber-300">₹500.00</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-red-100/80">Date</span>
+                            <span class="font-medium text-white">Christmas 2026</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-red-100/80">Status</span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-300/40 text-emerald-200 text-xs sm:text-sm font-semibold">
+                                <span>✅</span> Certified Awesome
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 pt-4 border-t border-dashed border-amber-200/30 flex items-center justify-between text-xs text-amber-100/75">
+                        <span>Signed: Santa Claus &amp; Head Elf</span>
+                        <span class="font-mono tracking-wider">ID: #HO-HO-500</span>
+                    </div>
+                </div>
+
+                <!-- Bouncing Scroll Prompt Button -->
+                <div class="flex flex-col items-center">
+                    <a href="#wishes" class="group inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-emerald-950 font-bold text-sm sm:text-base shadow-[0_0_25px_rgba(251,191,36,0.45)] hover:from-amber-300 hover:to-yellow-400 transition-all duration-300 hover:scale-105 animate-bounce">
+                        <span>Scroll Down for Good Wishes &amp; Fun</span>
+                        <span class="text-lg transition-transform group-hover:translate-y-0.5">↓</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             2. GOOD WISHES SECTION
+        ========================================================== -->
+        <section id="wishes" class="py-20 px-4 sm:px-6 max-w-6xl mx-auto">
+            <div class="text-center mb-12">
+                <span class="text-amber-300 text-sm font-semibold uppercase tracking-widest">Warm Holiday Cheer</span>
+                <h2 class="font-festive text-4xl sm:text-5xl font-bold text-white mt-2 mb-3">
+                    Cozy Christmas Wishes for You
+                </h2>
+                <p class="text-emerald-100/80 max-w-xl mx-auto text-sm sm:text-base">
+                    Tap or click any holiday card below to flip it open and reveal a warm, festive blessing.
+                </p>
+            </div>
+
+            <!-- Interactive Flip Cards Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-14">
+                <!-- Card 1 -->
+                <div class="flip-card" onclick="this.classList.toggle('flipped')" role="button" tabindex="0" aria-label="Flip Christmas wish card 1">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front glass-card p-6 flex flex-col items-center justify-center text-center">
+                            <div class="text-5xl mb-3">🎄</div>
+                            <h3 class="font-serif-holiday text-xl font-bold text-amber-200">Joy &amp; Sparkle</h3>
+                            <p class="text-xs text-emerald-200/70 mt-2">Tap to flip open</p>
+                        </div>
+                        <div class="flip-card-back glass-card-red p-6 flex flex-col items-center justify-center text-center">
+                            <p class="text-sm sm:text-base text-white leading-relaxed">
+                                “May your days be merry, your hot cocoa stay warm, and your Wi-Fi never drop during holiday movie marathons!”
+                            </p>
+                            <span class="mt-3 text-amber-300 text-xs font-semibold">✨ Merry Christmas!</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="flip-card" onclick="this.classList.toggle('flipped')" role="button" tabindex="0" aria-label="Flip Christmas wish card 2">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front glass-card p-6 flex flex-col items-center justify-center text-center">
+                            <div class="text-5xl mb-3">☕</div>
+                            <h3 class="font-serif-holiday text-xl font-bold text-amber-200">Cozy Vibes</h3>
+                            <p class="text-xs text-emerald-200/70 mt-2">Tap to flip open</p>
+                        </div>
+                        <div class="flip-card-back glass-card-red p-6 flex flex-col items-center justify-center text-center">
+                            <p class="text-sm sm:text-base text-white leading-relaxed">
+                                “Wishing you a season wrapped in laughter, peaceful mornings, and zero awkward small talk at family dinners.”
+                            </p>
+                            <span class="mt-3 text-amber-300 text-xs font-semibold">❄️ Stay Cozy!</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="flip-card" onclick="this.classList.toggle('flipped')" role="button" tabindex="0" aria-label="Flip Christmas wish card 3">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front glass-card p-6 flex flex-col items-center justify-center text-center">
+                            <div class="text-5xl mb-3">🌟</div>
+                            <h3 class="font-serif-holiday text-xl font-bold text-amber-200">Bright 2027</h3>
+                            <p class="text-xs text-emerald-200/70 mt-2">Tap to flip open</p>
+                        </div>
+                        <div class="flip-card-back glass-card-red p-6 flex flex-col items-center justify-center text-center">
+                            <p class="text-sm sm:text-base text-white leading-relaxed">
+                                “May the generosity you showed today come back to you tenfold in happiness, health, and unexpected wins all year long.”
+                            </p>
+                            <span class="mt-3 text-amber-300 text-xs font-semibold">🥂 Cheers to You!</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="flip-card" onclick="this.classList.toggle('flipped')" role="button" tabindex="0" aria-label="Flip Christmas wish card 4">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front glass-card p-6 flex flex-col items-center justify-center text-center">
+                            <div class="text-5xl mb-3">🍪</div>
+                            <h3 class="font-serif-holiday text-xl font-bold text-amber-200">Sweet Moments</h3>
+                            <p class="text-xs text-emerald-200/70 mt-2">Tap to flip open</p>
+                        </div>
+                        <div class="flip-card-back glass-card-red p-6 flex flex-col items-center justify-center text-center">
+                            <p class="text-sm sm:text-base text-white leading-relaxed">
+                                “Here’s to extra plum cake, guilt-free desserts, and a Secret Santa gift that actually makes you smile!”
+                            </p>
+                            <span class="mt-3 text-amber-300 text-xs font-semibold">🎅 Ho Ho Ho!</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Draw a Holiday Wish Interactive Generator -->
+            <div class="glass-card rounded-3xl p-6 sm:p-10 text-center max-w-3xl mx-auto">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-400/20 border border-amber-300/40 text-3xl mb-4">
+                    ✨
+                </div>
+                <h3 class="font-serif-holiday text-2xl sm:text-3xl font-bold text-amber-200 mb-2">
+                    Draw a Holiday Wish
+                </h3>
+                <p class="text-sm text-emerald-100/80 mb-6">
+                    Click the button below to pull a random Christmas &amp; New Year blessing with a burst of festive confetti!
+                </p>
+
+                <div id="wishDisplayBox" class="min-h-[96px] flex items-center justify-center px-5 py-4 rounded-2xl bg-emerald-950/60 border border-amber-200/20 mb-6 transition-all duration-300">
+                    <p id="wishText" class="text-base sm:text-lg text-amber-100 italic">
+                        “Your special holiday wish is waiting... click below to reveal it!”
+                    </p>
+                </div>
+
+                <button id="drawWishBtn" class="px-7 py-3.5 rounded-full bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-semibold shadow-lg shadow-red-900/40 transition-all duration-200 hover:scale-105 active:scale-95">
+                    🎴 Draw a Random Holiday Wish
+                </button>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             3. CHRISTMAS FUN & GAMES SECTION
+        ========================================================== -->
+        <section id="fun" class="py-20 px-4 sm:px-6 max-w-6xl mx-auto">
+            <!-- Part A: What Did Your ₹500 Buy? Mystery Gift Boxes -->
+            <div class="text-center mb-10">
+                <span class="text-amber-300 text-sm font-semibold uppercase tracking-widest">Interactive Holiday Fun</span>
+                <h2 class="font-festive text-4xl sm:text-5xl font-bold text-white mt-2 mb-3">
+                    What Did Your ₹500 Buy?
+                </h2>
+                <p class="text-emerald-100/80 max-w-xl mx-auto text-sm sm:text-base">
+                    Click any wrapped mystery gift box to unwrap your hilarious virtual reward and a Christmas joke!
+                </p>
+            </div>
+
+            <div id="giftGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                <!-- Gift boxes populated dynamically by JS -->
+            </div>
+
+            <div class="text-center mb-20">
+                <button id="rewrapBtn" class="px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-amber-200/30 text-amber-200 text-sm font-medium transition-all duration-200 hover:scale-105">
+                    🎀 Re-wrap All Gifts
+                </button>
+            </div>
+
+            <!-- Part B: Naughty or Nice & Secret Santa Vibe Checker -->
+            <div class="glass-card-red rounded-3xl p-6 sm:p-10 max-w-3xl mx-auto text-center">
+                <div class="text-4xl mb-3">📜✨</div>
+                <h2 class="font-festive text-3xl sm:text-5xl font-bold text-amber-200 mb-2">
+                    Naughty or Nice &amp; Secret Santa Vibe Checker
+                </h2>
+                <p class="text-sm sm:text-base text-red-100/85 mb-6 max-w-lg mx-auto">
+                    Enter your name to check your official North Pole score. (Spoiler: Donating ₹500 gives you a massive Nice List boost!)
+                </p>
+
+                <form id="vibeForm" class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto mb-6">
+                    <input
+                        type="text"
+                        id="vibeNameInput"
+                        placeholder="Enter your name..."
+                        maxlength="30"
+                        class="flex-1 px-5 py-3.5 rounded-full bg-emerald-950/70 border border-amber-200/35 text-white placeholder-emerald-200/50 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    />
+                    <button
+                        type="submit"
+                        class="px-7 py-3.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-emerald-950 font-bold shadow-lg transition-all duration-200 hover:scale-105 active:scale-95"
+                    >
+                        Check Vibe 🎅
+                    </button>
+                </form>
+
+                <!-- Vibe Result Card (Hidden until submitted) -->
+                <div id="vibeResult" class="hidden rounded-2xl bg-emerald-950/75 border border-amber-300/40 p-6 text-left sm:text-center transition-all duration-300">
+                    <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/25 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-2">
+                        Official North Pole Audit
+                    </div>
+                    <h3 id="vibeHeadline" class="font-serif-holiday text-2xl sm:text-3xl font-bold text-white mb-2"></h3>
+                    <div class="my-4">
+                        <span class="text-xs uppercase tracking-widest text-amber-200/80 block mb-1">Nice List Score</span>
+                        <span id="vibeScore" class="font-festive text-4xl sm:text-5xl font-bold text-amber-300"></span>
+                    </div>
+                    <p id="vibePersona" class="text-sm sm:text-base text-emerald-100/90 max-w-lg mx-auto"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="py-10 px-4 text-center border-t border-white/10 text-emerald-200/60 text-xs sm:text-sm pb-28 sm:pb-16">
+            <p>Made with 🎄 holiday cheer &amp; gratitude for your ₹500 Secret Santa contribution • Christmas 2026</p>
+        </footer>
+    </main>
+
+    <!-- =========================================================
+         FLOATING INTERACTIVE HOLIDAY CONTROLS
+    ========================================================== -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 sm:gap-3 px-3 py-2 rounded-full bg-emerald-950/85 backdrop-blur-md border border-amber-300/35 shadow-2xl">
+        <button id="blizzardBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white transition-all" title="Toggle Heavy Snow">
+            <span>❄️</span>
+            <span class="hidden sm:inline">Blizzard Mode</span>
+            <span class="sm:hidden">Snow</span>
+        </button>
+
+        <button id="confettiBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium bg-amber-400/20 hover:bg-amber-400/35 text-amber-200 border border-amber-300/30 transition-all" title="Launch Confetti">
+            <span>🎉</span>
+            <span>Spread Cheer</span>
+        </button>
+
+        <button id="chimeBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium bg-red-600/30 hover:bg-red-600/50 text-red-100 border border-red-400/30 transition-all" title="Play Synthesized Holiday Chime">
+            <span id="chimeIcon">🔔</span>
+            <span id="chimeLabel" class="hidden sm:inline">Play Chime</span>
+            <span class="sm:hidden">Chime</span>
+        </button>
+    </div>
+
+    <!-- =========================================================
+         JAVASCRIPT: SNOWFALL, CONFETTI, GIFTS, WISHES & AUDIO
+    ========================================================== -->
+    <script>
+        /* -------------------------------------------------------
+           1. TWINKLING FAIRY LIGHTS GENERATOR
+        ------------------------------------------------------- */
+        function buildFairyLights() {
+            const container = document.getElementById('fairyLightsRow');
+            const bulbCount = Math.max(14, Math.floor(window.innerWidth / 52));
+            container.innerHTML = '';
+            for (let i = 0; i < bulbCount; i++) {
+                const bulb = document.createElement('div');
+                bulb.className = 'bulb';
+                container.appendChild(bulb);
+            }
+        }
+        buildFairyLights();
+        window.addEventListener('resize', buildFairyLights);
+
+        /* -------------------------------------------------------
+           2. HTML5 CANVAS SNOWFALL + BLIZZARD MODE
+        ------------------------------------------------------- */
+        const snowCanvas = document.getElementById('snowCanvas');
+        const snowCtx = snowCanvas.getContext('2d');
+        let blizzardMode = false;
+        let snowflakes = [];
+
+        function resizeCanvases() {
+            snowCanvas.width = window.innerWidth;
+            snowCanvas.height = window.innerHeight;
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+
+        function initSnowflakes() {
+            const count = blizzardMode ? 220 : 85;
+            snowflakes = [];
+            for (let i = 0; i < count; i++) {
+                snowflakes.push({
+                    x: Math.random() * snowCanvas.width,
+                    y: Math.random() * snowCanvas.height,
+                    radius: Math.random() * (blizzardMode ? 3.5 : 2.6) + 0.8,
+                    speedY: Math.random() * (blizzardMode ? 3.2 : 1.1) + 0.5,
+                    speedX: (Math.random() - 0.5) * (blizzardMode ? 3.5 : 0.7),
+                    opacity: Math.random() * 0.65 + 0.25
+                });
+            }
+        }
+
+        function animateSnow() {
+            snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+            for (const flake of snowflakes) {
+                snowCtx.beginPath();
+                snowCtx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+                snowCtx.fillStyle = `rgba(255, 255, 255, ${flake.opacity})`;
+                snowCtx.fill();
+
+                flake.y += flake.speedY;
+                flake.x += flake.speedX + (blizzardMode ? 1.4 : 0);
+
+                if (flake.y > snowCanvas.height) {
+                    flake.y = -5;
+                    flake.x = Math.random() * snowCanvas.width;
+                }
+                if (flake.x > snowCanvas.width) flake.x = 0;
+                if (flake.x < 0) flake.x = snowCanvas.width;
+            }
+            requestAnimationFrame(animateSnow);
+        }
+
+        /* -------------------------------------------------------
+           3. FESTIVE CONFETTI CANNON (CANVAS)
+        ------------------------------------------------------- */
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const confettiCtx = confettiCanvas.getContext('2d');
+        let confettiPieces = [];
+
+        function launchConfetti(count = 75) {
+            const colors = ['#ef4444', '#fbbf24', '#22c55e', '#fde68a', '#ffffff', '#f43f5e'];
+            for (let i = 0; i < count; i++) {
+                confettiPieces.push({
+                    x: window.innerWidth * (0.25 + Math.random() * 0.5),
+                    y: window.innerHeight * 0.65,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: -(Math.random() * 12 + 6),
+                    size: Math.random() * 7 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 12,
+                    gravity: 0.26,
+                    life: 140
+                });
+            }
+        }
+
+        function animateConfetti() {
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            confettiPieces = confettiPieces.filter(p => p.life > 0);
+
+            for (const p of confettiPieces) {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += p.gravity;
+                p.rotation += p.rotSpeed;
+                p.life--;
+
+                confettiCtx.save();
+                confettiCtx.translate(p.x, p.y);
+                confettiCtx.rotate((p.rotation * Math.PI) / 180);
+                confettiCtx.fillStyle = p.color;
+                confettiCtx.globalAlpha = Math.min(1, p.life / 30);
+                confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                confettiCtx.restore();
+            }
+            requestAnimationFrame(animateConfetti);
+        }
+
+        /* -------------------------------------------------------
+           4. DRAW A HOLIDAY WISH GENERATOR
+        ------------------------------------------------------- */
+        const holidayWishes = [
+            "May your Christmas sparkle with moments of love, laughter, and goodwill—and may 2027 be your brightest year yet!",
+            "Wishing you a holiday season full of warm blankets, sweet treats, and people who make your heart feel at home.",
+            "May your ₹500 Secret Santa generosity return to you as 500 moments of pure joy this coming year!",
+            "Here’s to cozy winter nights, twinkling lights, and waking up excited for every new day in 2027.",
+            "May Santa bring you everything on your wishlist—plus a little extra peace, luck, and laughter!",
+            "Wishing you zero stress, maximum dessert, and a New Year overflowing with wonderful surprises."
+        ];
+
+        const drawWishBtn = document.getElementById('drawWishBtn');
+        const wishText = document.getElementById('wishText');
+        let lastWishIndex = -1;
+
+        drawWishBtn.addEventListener('click', () => {
+            let idx;
+            do {
+                idx = Math.floor(Math.random() * holidayWishes.length);
+            } while (idx === lastWishIndex);
+            lastWishIndex = idx;
+
+            wishText.style.opacity = '0';
+            setTimeout(() => {
+                wishText.textContent = `“${holidayWishes[idx]}”`;
+                wishText.style.opacity = '1';
+            }, 150);
+            launchConfetti(60);
+        });
+
+        /* -------------------------------------------------------
+           5. MYSTERY GIFT BOXES ("WHAT DID YOUR ₹500 BUY?")
+        ------------------------------------------------------- */
+        const mysteryGifts = [
+            {
+                emoji: "🍰",
+                title: "Unlimited Holiday Calories Pass",
+                desc: "Officially exempts all Christmas cake, cookies, and hot chocolate from counting until January 2nd.",
+                joke: "Joke: What do snowmen eat for breakfast? Frosted Flakes!"
+            },
+            {
+                emoji: "🧦",
+                title: "World's Coziest Virtual Socks",
+                desc: "100% imaginary merino wool. Guaranteed to never lose their twin in the laundry.",
+                joke: "Joke: Why is Santa always so jolly? Because he knows where all the good snacks are!"
+            },
+            {
+                emoji: "🎟️",
+                title: "VIP Pass to Skip Small Talk",
+                desc: "Flash this virtual pass whenever someone asks 'So, what are your plans for next year?'",
+                joke: "Joke: What do you call an elf who sings? A wrapper!"
+            },
+            {
+                emoji: "🛷",
+                title: "Front-Row Seat on Santa's Sleigh",
+                desc: "Includes complimentary reindeer snacks and zero traffic jams on Christmas Eve.",
+                joke: "Joke: What kind of motorbike does Santa ride? A Holly Davidson!"
+            },
+            {
+                emoji: "☕",
+                title: "Infinite Hot Cocoa Mug",
+                desc: "Magically refills itself with extra marshmallows every time you sigh at your inbox.",
+                joke: "Joke: What does a snowman say when he's angry? 'I'm having a meltdown!'"
+            },
+            {
+                emoji: "✨",
+                title: "Lifetime Supply of Good Karma",
+                desc: "Directly funded by your ₹500 Secret Santa contribution. Valid across all timelines.",
+                joke: "Joke: Why did the Christmas tree go to the barber? It needed a trim!"
+            }
+        ];
+
+        const giftGrid = document.getElementById('giftGrid');
+
+        function renderGiftBoxes() {
+            giftGrid.innerHTML = '';
+            mysteryGifts.forEach((gift, index) => {
+                const card = document.createElement('div');
+                card.className = 'gift-box glass-card rounded-3xl p-6 cursor-pointer flex flex-col items-center justify-center text-center min-h-[220px] relative overflow-hidden';
+                card.innerHTML = `
+                    <div class="closed-state flex flex-col items-center">
+                        <div class="text-6xl mb-3 drop-shadow-lg">🎁</div>
+                        <h3 class="font-serif-holiday text-xl font-bold text-amber-200">Mystery Box #${index + 1}</h3>
+                        <p class="text-xs text-emerald-200/75 mt-1">Click to unwrap!</p>
+                    </div>
+                    <div class="open-state hidden flex-col items-center">
+                        <div class="text-4xl mb-2">${gift.emoji}</div>
+                        <h3 class="font-serif-holiday text-lg font-bold text-amber-300 mb-1">${gift.title}</h3>
+                        <p class="text-xs sm:text-sm text-emerald-100/90 mb-3">${gift.desc}</p>
+                        <p class="text-xs text-amber-200/80 italic bg-emerald-950/60 px-3 py-1.5 rounded-xl border border-amber-200/20">${gift.joke}</p>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => {
+                    if (card.classList.contains('opened')) return;
+                    card.classList.add('opened');
+                    card.classList.remove('glass-card');
+                    card.classList.add('glass-card-red');
+                    card.querySelector('.closed-state').classList.add('hidden');
+                    card.querySelector('.open-state').classList.remove('hidden');
+                    card.querySelector('.open-state').classList.add('flex');
+                    launchConfetti(35);
+                });
+
+                giftGrid.appendChild(card);
+            });
+        }
+
+        document.getElementById('rewrapBtn').addEventListener('click', renderGiftBoxes);
+        renderGiftBoxes();
+
+        /* -------------------------------------------------------
+           6. NAUGHTY OR NICE & SECRET SANTA VIBE CHECKER
+        ------------------------------------------------------- */
+        const personas = [
+            {
+                title: "The Generous Gingerbread Legend",
+                desc: "Because you donated ₹500, Santa’s elves upgraded your Nice List profile to Platinum Tier. Expect extra cookies and peak holiday luck!"
+            },
+            {
+                title: "Chief Reindeer Spoiling Officer",
+                desc: "Rudolph personally vouched for you. Your ₹500 Secret Santa energy radiates pure main-character holiday warmth."
+            },
+            {
+                title: "Santa’s Certified VIP Elf",
+                desc: "You don’t just spread cheer—you fund it! Your Secret Santa recipient is officially the luckiest person in the room."
+            },
+            {
+                title: "The Cozy Cocoa Connoisseur",
+                desc: "100% Nice, 0% Grinch. Your ₹500 contribution has been engraved in gold leaf at the North Pole."
+            }
+        ];
+
+        const vibeForm = document.getElementById('vibeForm');
+        const vibeNameInput = document.getElementById('vibeNameInput');
+        const vibeResult = document.getElementById('vibeResult');
+        const vibeHeadline = document.getElementById('vibeHeadline');
+        const vibeScore = document.getElementById('vibeScore');
+        const vibePersona = document.getElementById('vibePersona');
+
+        vibeForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const rawName = vibeNameInput.value.trim();
+            const name = rawName ? rawName : 'Generous Secret Santa';
+
+            // Deterministic but playful rigged Nice List score (always 99% to 500%!)
+            let hash = 0;
+            for (let i = 0; i < name.length; i++) {
+                hash = name.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            const persona = personas[Math.abs(hash) % personas.length];
+            const bonusScores = ['100% NICE ✨', '110% EXTRA NICE 🎄', '500% LEGENDARY NICE 🎅', '99.99% PURE GOLD ⭐'];
+            const score = bonusScores[Math.abs(hash) % bonusScores.length];
+
+            vibeHeadline.textContent = `${name} — ${persona.title}`;
+            vibeScore.textContent = score;
+            vibePersona.textContent = persona.desc;
+
+            vibeResult.classList.remove('hidden');
+            launchConfetti(65);
+        });
+
+        /* -------------------------------------------------------
+           7. FLOATING CONTROLS: BLIZZARD, CONFETTI & WEB AUDIO CHIME
+        ------------------------------------------------------- */
+        const blizzardBtn = document.getElementById('blizzardBtn');
+        blizzardBtn.addEventListener('click', () => {
+            blizzardMode = !blizzardMode;
+            initSnowflakes();
+            blizzardBtn.classList.toggle('bg-sky-400/30', blizzardMode);
+            blizzardBtn.classList.toggle('border', blizzardMode);
+            blizzardBtn.classList.toggle('border-sky-300/50', blizzardMode);
+        });
+
+        document.getElementById('confettiBtn').addEventListener('click', () => {
+            launchConfetti(90);
+        });
+
+        // Built-in Web Audio API Festive Chime (100% Browser-Only, No External Files)
+        let audioCtx = null;
+        let chimeInterval = null;
+        let isChimePlaying = false;
+        const chimeBtn = document.getElementById('chimeBtn');
+        const chimeIcon = document.getElementById('chimeIcon');
+        const chimeLabel = document.getElementById('chimeLabel');
+
+        // Cheerful original winter bell chime sequence (C major / pentatonic sparkle)
+        const chimeNotes = [
+            523.25, 659.25, 783.99, 1046.50,
+            880.00, 783.99, 659.25, 587.33,
+            523.25, 659.25, 783.99, 659.25,
+            587.33, 659.25, 523.25, 0
+        ];
+        let noteStep = 0;
+
+        function playBellNote(freq) {
+            if (!freq || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+            gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.65);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.7);
+        }
+
+        chimeBtn.addEventListener('click', () => {
+            if (!isChimePlaying) {
+                try {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (!audioCtx) audioCtx = new AudioContextClass();
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                    isChimePlaying = true;
+                    chimeIcon.textContent = '🔊';
+                    chimeLabel.textContent = 'Stop Chime';
+                    chimeBtn.classList.add('bg-red-500/60');
+
+                    playBellNote(chimeNotes[noteStep % chimeNotes.length]);
+                    noteStep++;
+                    chimeInterval = setInterval(() => {
+                        playBellNote(chimeNotes[noteStep % chimeNotes.length]);
+                        noteStep++;
+                    }, 420);
+                } catch (err) {
+                    console.error('Web Audio not supported:', err);
+                }
+            } else {
+                isChimePlaying = false;
+                clearInterval(chimeInterval);
+                chimeIcon.textContent = '🔔';
+                chimeLabel.textContent = 'Play Chime';
+                chimeBtn.classList.remove('bg-red-500/60');
+            }
+        });
+
+        /* -------------------------------------------------------
+           8. INITIALIZE ANIMATIONS ON WINDOW LOAD
+        ------------------------------------------------------- */
+        window.addEventListener('resize', () => {
+            resizeCanvases();
+            initSnowflakes();
+        });
+
+        window.onload = function () {
+            resizeCanvases();
+            initSnowflakes();
+            animateSnow();
+            animateConfetti();
+        };
+    </script>
+</body>
+</html>
