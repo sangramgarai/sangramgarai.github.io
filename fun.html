@@ -1,499 +1,1692 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Thank You for Donating ₹500! | Secret Santa 2026</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Mountains of Christmas, Playfair Display, and Poppins -->
+    <title>Christmas Memories &amp; Gifts</title>
+
+    <!-- Google Fonts: Mountains of Christmas, Playfair Display, Poppins -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
+    <!-- PDF.js v3.11.174 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
     <style>
-        /* Custom Theme Variables & Typography */
-        :root {
-            --pine-dark: #061a14;
-            --pine-mid: #0c2e22;
-            --crimson: #b91c1c;
-            --gold: #f59e0b;
-            --gold-light: #fde68a;
+        /* =========================================================
+           1. RESET, VARIABLES & BASE LAYOUT
+        ========================================================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
         }
 
-        body {
-            font-family: 'Poppins', sans-serif;
-            background: radial-gradient(circle at top center, #11382a 0%, #061a14 55%, #030e0b 100%);
-            color: #f8fafc;
+        :root {
+            --bg-top: #071a16;
+            --bg-mid: #0b241d;
+            --bg-bottom: #06131c;
+            --text-main: #f8fafc;
+            --text-muted: rgba(226, 232, 240, 0.78);
+            --gold: #f4c95d;
+            --gold-soft: rgba(244, 201, 93, 0.25);
+            --cranberry: #d64545;
+            --cranberry-dark: #a62c2c;
+            --glass-bg: rgba(255, 255, 255, 0.06);
+            --glass-border: rgba(244, 201, 93, 0.22);
+            --radius-lg: 20px;
+            --radius-md: 14px;
+            --radius-pill: 999px;
+        }
+
+        html {
+            scroll-behavior: smooth;
             overflow-x: hidden;
         }
 
-        .font-festive {
-            font-family: 'Mountains of Christmas', cursive;
+        body {
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(165deg, var(--bg-top) 0%, var(--bg-mid) 50%, var(--bg-bottom) 100%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            line-height: 1.6;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .font-serif-holiday {
-            font-family: 'Playfair Display', serif;
+        /* =========================================================
+           2. Z-INDEX HIERARCHY & BACKGROUND CANVASES
+        ========================================================== */
+        #snowCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
         }
 
-        /* Frosted Glassmorphism */
-        .glass-card {
-            background: rgba(255, 255, 255, 0.06);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(253, 230, 138, 0.2);
-            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 900;
         }
 
-        .glass-card-red {
-            background: linear-gradient(135deg, rgba(185, 28, 28, 0.28), rgba(127, 29, 29, 0.42));
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(253, 230, 138, 0.35);
-            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.4);
-        }
-
-        /* Twinkling Fairy Lights */
-        .fairy-lights-wrapper {
+        .fairy-lights {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
-            height: 44px;
-            z-index: 40;
+            height: 36px;
             pointer-events: none;
+            z-index: 10;
             overflow: hidden;
-        }
-
-        .light-wire {
             display: flex;
             justify-content: space-around;
             align-items: flex-start;
-            width: 104%;
-            margin-left: -2%;
-            border-top: 2px solid rgba(255, 255, 255, 0.25);
+            border-top: 2px solid rgba(255, 255, 255, 0.16);
         }
 
         .bulb {
             position: relative;
-            width: 12px;
-            height: 20px;
+            width: 10px;
+            height: 16px;
             border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
             margin-top: 2px;
-            animation: twinkle 1.8s infinite ease-in-out alternate;
+            animation: twinkle 1.9s infinite ease-in-out alternate;
         }
 
         .bulb::before {
             content: '';
             position: absolute;
-            top: -5px;
-            left: 3px;
+            top: -4px;
+            left: 2px;
             width: 6px;
-            height: 6px;
+            height: 5px;
             background: #334155;
             border-radius: 2px;
         }
 
-        .bulb:nth-child(4n+1) { background: #ef4444; box-shadow: 0 0 14px 3px rgba(239, 68, 68, 0.85); animation-delay: 0s; }
-        .bulb:nth-child(4n+2) { background: #fbbf24; box-shadow: 0 0 14px 3px rgba(251, 191, 36, 0.85); animation-delay: 0.45s; }
-        .bulb:nth-child(4n+3) { background: #22c55e; box-shadow: 0 0 14px 3px rgba(34, 197, 94, 0.85); animation-delay: 0.9s; }
-        .bulb:nth-child(4n+4) { background: #38bdf8; box-shadow: 0 0 14px 3px rgba(56, 189, 248, 0.85); animation-delay: 1.35s; }
+        .bulb:nth-child(4n+1) { background: #ef4444; box-shadow: 0 0 12px 2px rgba(239, 68, 68, 0.8); animation-delay: 0s; }
+        .bulb:nth-child(4n+2) { background: #f4c95d; box-shadow: 0 0 12px 2px rgba(244, 201, 93, 0.8); animation-delay: 0.45s; }
+        .bulb:nth-child(4n+3) { background: #34d399; box-shadow: 0 0 12px 2px rgba(52, 211, 153, 0.8); animation-delay: 0.9s; }
+        .bulb:nth-child(4n+4) { background: #60a5fa; box-shadow: 0 0 12px 2px rgba(96, 165, 250, 0.8); animation-delay: 1.35s; }
 
         @keyframes twinkle {
-            0% { opacity: 0.45; transform: scale(0.92); }
-            100% { opacity: 1; transform: scale(1.08); }
+            0% { opacity: 0.4; transform: scale(0.92); }
+            100% { opacity: 1; transform: scale(1.06); }
         }
 
-        /* 3D Flip Cards for Good Wishes */
-        .flip-card {
-            perspective: 1000px;
-            height: 230px;
-            cursor: pointer;
-        }
-
-        .flip-card-inner {
+        .page-content {
             position: relative;
+            z-index: 2;
             width: 100%;
-            height: 100%;
-            transition: transform 0.7s cubic-bezier(0.23, 1, 0.32, 1);
-            transform-style: preserve-3d;
         }
 
-        .flip-card.flipped .flip-card-inner {
-            transform: rotateY(180deg);
+        /* =========================================================
+           3. SHARED COMPONENTS & TYPOGRAPHY
+        ========================================================== */
+        .container {
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 20px;
         }
 
-        .flip-card-front, .flip-card-back {
+        .section {
+            padding: 76px 0;
+        }
+
+        .section-header {
+            text-align: center;
+            max-width: 660px;
+            margin: 0 auto 40px;
+        }
+
+        .section-eyebrow {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            color: var(--gold);
+            margin-bottom: 8px;
+        }
+
+        .section-title {
+            font-family: 'Mountains of Christmas', cursive;
+            font-size: clamp(2.2rem, 5vw, 3.2rem);
+            font-weight: 700;
+            color: #ffffff;
+            line-height: 1.15;
+            margin-bottom: 12px;
+        }
+
+        .section-subtitle {
+            font-size: 0.96rem;
+            color: var(--text-muted);
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 13px 26px;
+            border-radius: var(--radius-pill);
+            font-family: inherit;
+            font-size: 0.94rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #f4c95d 0%, #e5a935 100%);
+            color: #071a16;
+            box-shadow: 0 8px 24px rgba(244, 201, 93, 0.3);
+        }
+
+        .btn-gold:hover:not(:disabled) {
+            background: linear-gradient(135deg, #fae094 0%, #f4c95d 100%);
+        }
+
+        .btn-cranberry {
+            background: linear-gradient(135deg, var(--cranberry) 0%, var(--cranberry-dark) 100%);
+            color: #ffffff;
+            border: 1px solid rgba(244, 201, 93, 0.35);
+            box-shadow: 0 8px 24px rgba(166, 44, 44, 0.35);
+        }
+
+        .btn-cranberry:hover:not(:disabled) {
+            background: linear-gradient(135deg, #e55353 0%, var(--cranberry) 100%);
+        }
+
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.09);
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-ghost:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* =========================================================
+           4. HERO DEDICATION SECTION
+        ========================================================== */
+        .hero {
+            min-height: 92vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 96px 20px 64px;
+            text-align: center;
+        }
+
+        .hero-inner {
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 18px;
+            border-radius: var(--radius-pill);
+            background: rgba(244, 201, 93, 0.14);
+            border: 1px solid rgba(244, 201, 93, 0.38);
+            color: var(--gold);
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 22px;
+        }
+
+        .hero-title {
+            font-family: 'Mountains of Christmas', cursive;
+            font-size: clamp(2.8rem, 7vw, 4.6rem);
+            font-weight: 700;
+            line-height: 1.1;
+            margin-bottom: 14px;
+            background: linear-gradient(90deg, #fde68a, #ffffff, #f4c95d);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .hero-subtitle {
+            font-size: clamp(1rem, 2.2vw, 1.15rem);
+            color: var(--text-muted);
+            max-width: 640px;
+            margin: 0 auto 28px;
+        }
+
+        .dedication-box {
+            max-width: 720px;
+            margin: 0 auto 34px;
+            padding: 28px 30px;
+        }
+
+        .dedication-text {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-style: italic;
+            font-size: clamp(1.05rem, 2.3vw, 1.25rem);
+            color: #fef3c7;
+            line-height: 1.7;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px;
+        }
+
+        /* =========================================================
+           5. MEMORIES GALLERY SECTION (#memories)
+        ========================================================== */
+        .lock-card {
+            width: 100%;
+            max-width: 460px;
+            margin: 0 auto;
+            padding: 36px 28px;
+            text-align: center;
+        }
+
+        .lock-icon {
+            width: 62px;
+            height: 62px;
+            margin: 0 auto 16px;
+            border-radius: 16px;
+            background: rgba(244, 201, 93, 0.14);
+            border: 1px solid rgba(244, 201, 93, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+        }
+
+        .lock-card h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.55rem;
+            color: #fef3c7;
+            margin-bottom: 6px;
+        }
+
+        .password-hint {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 22px;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 14px;
+        }
+
+        .text-input {
+            width: 100%;
+            padding: 13px 44px 13px 16px;
+            border-radius: var(--radius-md);
+            background: rgba(4, 15, 13, 0.72);
+            border: 1px solid rgba(244, 201, 93, 0.32);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.96rem;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .text-input:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(244, 201, 93, 0.2);
+        }
+
+        .text-input::placeholder {
+            color: rgba(226, 232, 240, 0.45);
+        }
+
+        .eye-btn {
             position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: rgba(244, 201, 93, 0.8);
+            cursor: pointer;
+            font-size: 1.1rem;
+            padding: 6px;
+            line-height: 1;
+        }
+
+        .error-banner {
+            background: rgba(214, 69, 69, 0.18);
+            border: 1px solid rgba(248, 113, 113, 0.45);
+            color: #fecaca;
+            font-size: 0.84rem;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 14px;
+            text-align: left;
+        }
+
+        .full-width {
             width: 100%;
-            height: 100%;
-            backface-visibility: hidden;
-            -webkit-backface-visibility: hidden;
-            border-radius: 1.25rem;
         }
 
-        .flip-card-back {
-            transform: rotateY(180deg);
+        /* Unlocked Gallery Top Bar */
+        .gallery-topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px 20px;
+            margin-bottom: 28px;
         }
 
-        /* Mystery Gift Box Animations */
-        .gift-box {
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        .gallery-meta h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.2rem;
+            color: var(--gold);
         }
 
-        .gift-box:hover:not(.opened) {
-            transform: translateY(-6px) rotate(-1deg);
-            box-shadow: 0 18px 35px rgba(245, 158, 11, 0.25);
+        .gallery-meta p {
+            font-size: 0.82rem;
+            color: var(--text-muted);
         }
 
-        .gift-box.opened {
-            animation: popReveal 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        .progress-wrap {
+            margin-bottom: 26px;
+            text-align: center;
         }
 
-        @keyframes popReveal {
-            0% { transform: scale(0.92); }
-            60% { transform: scale(1.04); }
-            100% { transform: scale(1); }
+        .progress-label {
+            font-size: 0.86rem;
+            color: var(--gold);
+            margin-bottom: 8px;
         }
 
-        /* Subtle Floating Animation */
-        @keyframes floatSlow {
-            0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-8px); }
-        }
-        .animate-float {
-            animation: floatSlow 3.5s ease-in-out infinite;
-        }
-
-        /* Background Canvas Layers */
-        #snowCanvas, #confettiCanvas {
-            position: fixed;
-            top: 0;
-            left: 0;
+        .progress-track {
             width: 100%;
+            max-width: 420px;
+            height: 8px;
+            margin: 0 auto;
+            border-radius: var(--radius-pill);
+            background: rgba(255, 255, 255, 0.12);
+            overflow: hidden;
+        }
+
+        .progress-fill {
             height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #f4c95d, #fef08a);
+            transition: width 0.25s ease;
+        }
+
+        /* Polaroid Grid */
+        .memories-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 24px;
+        }
+
+        .polaroid-card {
+            background: #f8fafc;
+            color: #1e293b;
+            border-radius: 14px;
+            padding: 12px 12px 16px;
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
+            cursor: pointer;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .polaroid-card:hover {
+            transform: translateY(-6px) rotate(-0.6deg);
+            box-shadow: 0 20px 40px rgba(244, 201, 93, 0.22);
+        }
+
+        .polaroid-frame {
+            width: 100%;
+            background: #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 160px;
+        }
+
+        .polaroid-frame canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .polaroid-caption {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 12px;
+            padding: 0 4px;
+        }
+
+        .polaroid-title {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #0f172a;
+        }
+
+        .polaroid-badge {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #991b1b;
+            background: #fee2e2;
+            padding: 3px 9px;
+            border-radius: var(--radius-pill);
+        }
+
+        /* =========================================================
+           6. CHRISTMAS GIFT CARDS SECTION (#gifts)
+        ========================================================== */
+        .search-wrap {
+            max-width: 420px;
+            margin: 0 auto 34px;
+            position: relative;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.95rem;
             pointer-events: none;
         }
-        #snowCanvas { z-index: 1; }
-        #confettiCanvas { z-index: 50; }
+
+        .search-input {
+            width: 100%;
+            padding: 13px 18px 13px 44px;
+            border-radius: var(--radius-pill);
+            background: rgba(4, 15, 13, 0.72);
+            border: 1px solid rgba(244, 201, 93, 0.35);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.94rem;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(244, 201, 93, 0.2);
+        }
+
+        .gifts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+            gap: 22px;
+        }
+
+        .gift-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 22px 22px 20px;
+            border-radius: var(--radius-lg);
+            background: var(--glass-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(244, 201, 93, 0.24);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
+            overflow: hidden;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+
+        .gift-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(244, 201, 93, 0.52);
+            box-shadow: 0 20px 38px rgba(0, 0, 0, 0.45);
+        }
+
+        .gift-ribbon {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 8px;
+            background: var(--card-accent, #c0392b);
+        }
+
+        .gift-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 6px;
+            margin-bottom: 16px;
+        }
+
+        .gift-bow {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(244, 201, 93, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+
+        .status-pill {
+            font-size: 0.74rem;
+            font-weight: 600;
+            padding: 4px 11px;
+            border-radius: var(--radius-pill);
+        }
+
+        .status-locked {
+            background: rgba(15, 23, 42, 0.65);
+            color: #fde68a;
+            border: 1px solid rgba(244, 201, 93, 0.3);
+        }
+
+        .status-unwrapped {
+            background: rgba(16, 185, 129, 0.22);
+            color: #a7f3d0;
+            border: 1px solid rgba(52, 211, 153, 0.5);
+        }
+
+        .gift-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 4px;
+        }
+
+        .gift-subtitle {
+            font-size: 0.86rem;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .gift-open-btn {
+            width: 100%;
+            padding: 11px 16px;
+            border-radius: 12px;
+            background: rgba(244, 201, 93, 0.14);
+            border: 1px solid rgba(244, 201, 93, 0.4);
+            color: #fef3c7;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        .gift-open-btn:hover {
+            background: rgba(244, 201, 93, 0.26);
+        }
+
+        .empty-search {
+            text-align: center;
+            padding: 32px 16px;
+            color: var(--text-muted);
+            font-size: 0.94rem;
+        }
+
+        /* =========================================================
+           7. FOOTER & FLOATING FESTIVE CONTROLS
+        ========================================================== */
+        .site-footer {
+            text-align: center;
+            padding: 36px 20px 96px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+            font-size: 0.86rem;
+        }
+
+        .floating-controls {
+            position: fixed;
+            right: 18px;
+            bottom: 18px;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: var(--radius-pill);
+            background: rgba(6, 20, 18, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(244, 201, 93, 0.35);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        .ctrl-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 13px;
+            border-radius: var(--radius-pill);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.08);
+            color: #f8fafc;
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease;
+        }
+
+        .ctrl-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .ctrl-btn.active {
+            background: rgba(244, 201, 93, 0.24);
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
+        /* =========================================================
+           8. MODALS & LIGHTBOX (z-index: 1000)
+        ========================================================== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: rgba(3, 10, 14, 0.88);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-box {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            max-height: 92vh;
+            overflow-y: auto;
+            padding: 30px 26px;
+            border-radius: var(--radius-lg);
+            background: linear-gradient(155deg, #102a22 0%, #0b1b26 100%);
+            border: 1px solid rgba(244, 201, 93, 0.35);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+            text-align: center;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            font-size: 1.05rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .gift-canvas-frame {
+            background: #ffffff;
+            padding: 10px;
+            border-radius: 14px;
+            display: inline-block;
+            max-width: 100%;
+            margin: 14px 0;
+        }
+
+        .gift-canvas-frame canvas {
+            display: block;
+            max-width: 100%;
+            max-height: 56vh;
+            width: auto;
+            height: auto;
+            border-radius: 8px;
+        }
+
+        .modal-pager {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin: 10px 0 16px;
+        }
+
+        .pager-text {
+            font-size: 0.84rem;
+            color: var(--gold);
+            font-weight: 600;
+        }
+
+        /* Lightbox */
+        .lightbox-inner {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0 48px;
+        }
+
+        .lightbox-frame {
+            background: #ffffff;
+            padding: 10px;
+            border-radius: 16px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+            max-width: 100%;
+        }
+
+        .lightbox-frame canvas {
+            display: block;
+            max-width: 100%;
+            max-height: 76vh;
+            width: auto;
+            height: auto;
+            border-radius: 10px;
+        }
+
+        .lightbox-caption {
+            margin-top: 14px;
+            font-size: 0.9rem;
+            color: var(--gold);
+            font-weight: 500;
+        }
+
+        .lightbox-nav {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid rgba(244, 201, 93, 0.4);
+            background: rgba(15, 23, 42, 0.78);
+            color: #ffffff;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .lightbox-nav:hover {
+            background: rgba(244, 201, 93, 0.25);
+        }
+
+        .lightbox-prev { left: 16px; }
+        .lightbox-next { right: 16px; }
+
+        /* =========================================================
+           9. RESPONSIVE ADJUSTMENTS
+        ========================================================== */
+        @media (max-width: 640px) {
+            .section { padding: 56px 0; }
+            .dedication-box { padding: 22px 18px; }
+            .lock-card { padding: 28px 20px; }
+            .ctrl-label { display: none; }
+            .lightbox-inner { padding: 0 12px; }
+            .lightbox-nav { width: 38px; height: 38px; }
+        }
     </style>
 </head>
-<body class="antialiased selection:bg-amber-400 selection:text-emerald-950">
+<body>
 
-    <!-- Snowfall Canvas -->
-    <canvas id="snowCanvas"></canvas>
-    <!-- Confetti Cannon Canvas -->
-    <canvas id="confettiCanvas"></canvas>
+    <!-- Background Snowfall Canvas (z-index: 0) -->
+    <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
-    <!-- Twinkling Christmas Fairy Lights -->
-    <div class="fairy-lights-wrapper" aria-hidden="true">
-        <div class="light-wire" id="fairyLightsRow"></div>
-    </div>
+    <!-- Foreground Confetti Canvas (z-index: 900) -->
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
 
-    <!-- Main Content Wrapper -->
-    <main class="relative z-10">
+    <!-- Twinkling Fairy Lights Strip (z-index: 10) -->
+    <div id="fairyLights" class="fairy-lights" aria-hidden="true"></div>
 
-        <!-- =========================================================
-             1. HERO SECTION (IMMEDIATELY VISIBLE ABOVE THE FOLD)
-        ========================================================== -->
-        <section id="hero" class="min-h-screen flex flex-col items-center justify-center px-4 pt-16 pb-10 text-center">
-            <div class="max-w-4xl mx-auto w-full">
-                <!-- Festive Top Pill -->
-                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/15 border border-amber-300/40 text-amber-200 text-xs sm:text-sm font-medium mb-6 shadow-lg">
-                    <span>🎅</span>
-                    <span>North Pole Treasury • Verified Contribution</span>
+    <!-- Main Page Content Wrapper (z-index: 2) -->
+    <div class="page-content">
+
+        <!-- =====================================================
+             HERO DEDICATION SECTION
+        ====================================================== -->
+        <header class="hero">
+            <div class="hero-inner">
+                <div class="hero-badge">
+                    <span>🎄</span>
+                    <span id="heroBadge">Christmas 2026</span>
                     <span>✨</span>
                 </div>
 
-                <!-- Main Headline -->
-                <h1 class="font-festive text-4xl sm:text-6xl md:text-7xl font-bold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 drop-shadow-[0_4px_20px_rgba(251,191,36,0.35)] leading-tight mb-4">
-                    Thank You for Donating ₹500 for Secret Santa!
-                </h1>
+                <h1 id="heroTitle" class="hero-title">Christmas Memories &amp; Gifts</h1>
+                <p id="heroSubtitle" class="hero-subtitle"></p>
 
-                <!-- Playful Subheadline -->
-                <p class="text-base sm:text-lg md:text-xl text-emerald-100/90 max-w-2xl mx-auto mb-8 leading-relaxed">
-                    <span class="font-semibold text-amber-300">Official Nice List Status: Confirmed!</span>
-                    Santa’s elves (and your Secret Santa) appreciate your generosity. Your holiday karma is now officially glowing.
-                </p>
-
-                <!-- Official Secret Santa Contribution Badge / Receipt -->
-                <div class="glass-card-red max-w-lg mx-auto rounded-3xl p-6 sm:p-8 text-left relative overflow-hidden mb-10 animate-float">
-                    <!-- Decorative Corner Sparkle -->
-                    <div class="absolute -top-6 -right-6 w-28 h-28 bg-amber-400/20 rounded-full blur-2xl pointer-events-none"></div>
-
-                    <div class="flex items-center justify-between border-b border-amber-200/25 pb-4 mb-4">
-                        <div>
-                            <p class="text-xs uppercase tracking-widest text-amber-200/80 font-semibold">Official Holiday Receipt</p>
-                            <h2 class="font-serif-holiday text-xl sm:text-2xl font-bold text-white">Secret Santa Fund 2026</h2>
-                        </div>
-                        <div class="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-300/50 flex items-center justify-center text-2xl shadow-inner">
-                            🎁
-                        </div>
-                    </div>
-
-                    <div class="space-y-3 text-sm sm:text-base">
-                        <div class="flex justify-between items-center">
-                            <span class="text-red-100/80">Contribution Amount</span>
-                            <span class="font-bold text-xl text-amber-300">₹500.00</span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-red-100/80">Date</span>
-                            <span class="font-medium text-white">Christmas 2026</span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-red-100/80">Status</span>
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-300/40 text-emerald-200 text-xs sm:text-sm font-semibold">
-                                <span>✅</span> Certified Awesome
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="mt-5 pt-4 border-t border-dashed border-amber-200/30 flex items-center justify-between text-xs text-amber-100/75">
-                        <span>Signed: Santa Claus &amp; Head Elf</span>
-                        <span class="font-mono tracking-wider">ID: #HO-HO-500</span>
-                    </div>
+                <div class="glass-card dedication-box">
+                    <p id="heroDedication" class="dedication-text"></p>
                 </div>
 
-                <!-- Bouncing Scroll Prompt Button -->
-                <div class="flex flex-col items-center">
-                    <a href="#wishes" class="group inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-emerald-950 font-bold text-sm sm:text-base shadow-[0_0_25px_rgba(251,191,36,0.45)] hover:from-amber-300 hover:to-yellow-400 transition-all duration-300 hover:scale-105 animate-bounce">
-                        <span>Scroll Down for Good Wishes &amp; Fun</span>
-                        <span class="text-lg transition-transform group-hover:translate-y-0.5">↓</span>
-                    </a>
+                <div class="hero-actions">
+                    <a href="#memories" class="btn btn-gold">🔐 Open Memories Vault</a>
+                    <a href="#gifts" class="btn btn-cranberry">🎁 Find Your Gift Card</a>
+                </div>
+            </div>
+        </header>
+
+        <!-- =====================================================
+             MEMORIES GALLERY SECTION
+        ====================================================== -->
+        <section id="memories" class="section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-eyebrow">Private Event Album</span>
+                    <h2 id="memoriesTitle" class="section-title">Our Event Memories</h2>
+                    <p id="memoriesSubtitle" class="section-subtitle"></p>
+                </div>
+
+                <!-- Locked State -->
+                <div id="memoriesLockCard" class="glass-card lock-card">
+                    <div class="lock-icon" aria-hidden="true">🔒</div>
+                    <h3>Unlock the Vault</h3>
+                    <p id="memoriesHint" class="password-hint"></p>
+
+                    <form id="memoriesUnlockForm" novalidate>
+                        <div class="input-group">
+                            <input
+                                type="password"
+                                id="memoriesPasswordInput"
+                                class="text-input"
+                                placeholder="Enter secret password (group name)"
+                                autocomplete="off"
+                            >
+                            <button type="button" id="toggleMemoriesPwd" class="eye-btn" aria-label="Show or hide password">👁️</button>
+                        </div>
+
+                        <div id="memoriesError" class="error-banner hidden" role="alert"></div>
+
+                        <button type="submit" id="memoriesUnlockBtn" class="btn btn-gold full-width">
+                            ✨ Unlock Memories
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Unlocked State -->
+                <div id="memoriesUnlocked" class="hidden">
+                    <div class="glass-card gallery-topbar">
+                        <div class="gallery-meta">
+                            <h3 id="memoriesCountHeading">Unlocked Memories</h3>
+                            <p>Click any photo to view full-screen</p>
+                        </div>
+                        <button type="button" id="lockMemoriesBtn" class="btn btn-cranberry">
+                            🔒 Lock Vault
+                        </button>
+                    </div>
+
+                    <div id="memoriesProgressWrap" class="progress-wrap hidden">
+                        <p id="memoriesProgressText" class="progress-label">Rendering photos...</p>
+                        <div class="progress-track">
+                            <div id="memoriesProgressBar" class="progress-fill"></div>
+                        </div>
+                    </div>
+
+                    <div id="memoriesGrid" class="memories-grid"></div>
                 </div>
             </div>
         </section>
 
-        <!-- =========================================================
-             2. GOOD WISHES SECTION
-        ========================================================== -->
-        <section id="wishes" class="py-20 px-4 sm:px-6 max-w-6xl mx-auto">
-            <div class="text-center mb-12">
-                <span class="text-amber-300 text-sm font-semibold uppercase tracking-widest">Warm Holiday Cheer</span>
-                <h2 class="font-festive text-4xl sm:text-5xl font-bold text-white mt-2 mb-3">
-                    Cozy Christmas Wishes for You
-                </h2>
-                <p class="text-emerald-100/80 max-w-xl mx-auto text-sm sm:text-base">
-                    Tap or click any holiday card below to flip it open and reveal a warm, festive blessing.
-                </p>
-            </div>
-
-            <!-- Interactive Flip Cards Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-14">
-                <!-- Card 1 -->
-                <div class="flip-card" onclick="this.classList.toggle('flipped')" role="button" tabindex="0" aria-label="Flip Christmas wish card 1">
-                    <div class="flip-card-inner">
-                        <div class="flip-card-front glass-card p-6 flex flex-col items-center justify-center text-center">
-                            <div class="text-5xl mb-3">🎄</div>
-                            <h3 class="font-serif-holiday text-xl font-bold text-amber-200">Joy &amp; Sparkle</h3>
-                            <p class="text-xs text-emerald-200/70 mt-2">Tap to flip open</p>
-                        </div>
-                        <div class="flip-card-back glass-card-red p-6 flex flex-col items-center justify-center text-center">
-                            <p class="text-sm sm:text-base text-white leading-relaxed">
-                                “May your days be merry, your hot cocoa stay warm, and your Wi-Fi never drop during holiday movie marathons!”
-                            </p>
-                            <span class="mt-3 text-amber-300 text-xs font-semibold">✨ Merry Christmas!</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card 2 -->
-                <div class="flip-card" onclick="this.classList.toggle('flipped')" role="button" tabindex="0" aria-label="Flip Christmas wish card 2">
-                    <div class="flip-card-inner">
-                        <div class="flip-card-front glass-card p-6 flex flex-col items-center justify-center text-center">
-                            <div class="text-5xl mb-3">☕</div>
-                            <h3 class="font-serif-holiday text-xl font-bold text-amber-200">Cozy Vibes</h3>
-                            <p class="text-xs text-emerald-200/70 mt-2">Tap to flip open</p>
-                        </div>
-                        <div class="flip-card-back glass-card-red p-6 flex flex-col items-center justify-center text-center">
-                            <p class="text-sm sm:text-base text-white leading-relaxed">
-                                “Wishing you a season wrapped in laughter, peaceful mornings, and zero awkward small talk at family dinners.”
-                            </p>
-                            <span class="mt-3 text-amber-300 text-xs font-semibold">❄️ Stay Cozy!</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card 3 -->
-                <div class="flip-card" onclick="this.classList.toggle('flipped')" role="button" tabindex="0" aria-label="Flip Christmas wish card 3">
-                    <div class="flip-card-inner">
-                        <div class="flip-card-front glass-card p-6 flex flex-col items-center justify-center text-center">
-                            <div class="text-5xl mb-3">🌟</div>
-                            <h3 class="font-serif-holiday text-xl font-bold text-amber-200">Bright 2027</h3>
-                            <p class="text-xs text-emerald-200/70 mt-2">Tap to flip open</p>
-                        </div>
-                        <div class="flip-card-back glass-card-red p-6 flex flex-col items-center justify-center text-center">
-                            <p class="text-sm sm:text-base text-white leading-relaxed">
-                                “May the generosity you showed today come back to you tenfold in happiness, health, and unexpected wins all year long.”
-                            </p>
-                            <span class="mt-3 text-amber-300 text-xs font-semibold">🥂 Cheers to You!</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card 4 -->
-                <div class="flip-card" onclick="this.classList.toggle('flipped')" role="button" tabindex="0" aria-label="Flip Christmas wish card 4">
-                    <div class="flip-card-inner">
-                        <div class="flip-card-front glass-card p-6 flex flex-col items-center justify-center text-center">
-                            <div class="text-5xl mb-3">🍪</div>
-                            <h3 class="font-serif-holiday text-xl font-bold text-amber-200">Sweet Moments</h3>
-                            <p class="text-xs text-emerald-200/70 mt-2">Tap to flip open</p>
-                        </div>
-                        <div class="flip-card-back glass-card-red p-6 flex flex-col items-center justify-center text-center">
-                            <p class="text-sm sm:text-base text-white leading-relaxed">
-                                “Here’s to extra plum cake, guilt-free desserts, and a Secret Santa gift that actually makes you smile!”
-                            </p>
-                            <span class="mt-3 text-amber-300 text-xs font-semibold">🎅 Ho Ho Ho!</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Draw a Holiday Wish Interactive Generator -->
-            <div class="glass-card rounded-3xl p-6 sm:p-10 text-center max-w-3xl mx-auto">
-                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-400/20 border border-amber-300/40 text-3xl mb-4">
-                    ✨
-                </div>
-                <h3 class="font-serif-holiday text-2xl sm:text-3xl font-bold text-amber-200 mb-2">
-                    Draw a Holiday Wish
-                </h3>
-                <p class="text-sm text-emerald-100/80 mb-6">
-                    Click the button below to pull a random Christmas &amp; New Year blessing with a burst of festive confetti!
-                </p>
-
-                <div id="wishDisplayBox" class="min-h-[96px] flex items-center justify-center px-5 py-4 rounded-2xl bg-emerald-950/60 border border-amber-200/20 mb-6 transition-all duration-300">
-                    <p id="wishText" class="text-base sm:text-lg text-amber-100 italic">
-                        “Your special holiday wish is waiting... click below to reveal it!”
+        <!-- =====================================================
+             CHRISTMAS GIFT CARDS SECTION
+        ====================================================== -->
+        <section id="gifts" class="section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-eyebrow">Personal Surprises</span>
+                    <h2 class="section-title">Christmas Gift Cards for You</h2>
+                    <p class="section-subtitle">
+                        Each friend has a separate password-protected gift PDF wrapped inside their card. Search your name and unwrap yours!
                     </p>
                 </div>
 
-                <button id="drawWishBtn" class="px-7 py-3.5 rounded-full bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-semibold shadow-lg shadow-red-900/40 transition-all duration-200 hover:scale-105 active:scale-95">
-                    🎴 Draw a Random Holiday Wish
-                </button>
-            </div>
-        </section>
-
-        <!-- =========================================================
-             3. CHRISTMAS FUN & GAMES SECTION
-        ========================================================== -->
-        <section id="fun" class="py-20 px-4 sm:px-6 max-w-6xl mx-auto">
-            <!-- Part A: What Did Your ₹500 Buy? Mystery Gift Boxes -->
-            <div class="text-center mb-10">
-                <span class="text-amber-300 text-sm font-semibold uppercase tracking-widest">Interactive Holiday Fun</span>
-                <h2 class="font-festive text-4xl sm:text-5xl font-bold text-white mt-2 mb-3">
-                    What Did Your ₹500 Buy?
-                </h2>
-                <p class="text-emerald-100/80 max-w-xl mx-auto text-sm sm:text-base">
-                    Click any wrapped mystery gift box to unwrap your hilarious virtual reward and a Christmas joke!
-                </p>
-            </div>
-
-            <div id="giftGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                <!-- Gift boxes populated dynamically by JS -->
-            </div>
-
-            <div class="text-center mb-20">
-                <button id="rewrapBtn" class="px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-amber-200/30 text-amber-200 text-sm font-medium transition-all duration-200 hover:scale-105">
-                    🎀 Re-wrap All Gifts
-                </button>
-            </div>
-
-            <!-- Part B: Naughty or Nice & Secret Santa Vibe Checker -->
-            <div class="glass-card-red rounded-3xl p-6 sm:p-10 max-w-3xl mx-auto text-center">
-                <div class="text-4xl mb-3">📜✨</div>
-                <h2 class="font-festive text-3xl sm:text-5xl font-bold text-amber-200 mb-2">
-                    Naughty or Nice &amp; Secret Santa Vibe Checker
-                </h2>
-                <p class="text-sm sm:text-base text-red-100/85 mb-6 max-w-lg mx-auto">
-                    Enter your name to check your official North Pole score. (Spoiler: Donating ₹500 gives you a massive Nice List boost!)
-                </p>
-
-                <form id="vibeForm" class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto mb-6">
+                <div class="search-wrap">
+                    <span class="search-icon" aria-hidden="true">🔍</span>
                     <input
                         type="text"
-                        id="vibeNameInput"
-                        placeholder="Enter your name..."
-                        maxlength="30"
-                        class="flex-1 px-5 py-3.5 rounded-full bg-emerald-950/70 border border-amber-200/35 text-white placeholder-emerald-200/50 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                    />
-                    <button
-                        type="submit"
-                        class="px-7 py-3.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-emerald-950 font-bold shadow-lg transition-all duration-200 hover:scale-105 active:scale-95"
+                        id="friendSearchInput"
+                        class="search-input"
+                        placeholder="Find your name..."
+                        aria-label="Search for your name"
                     >
-                        Check Vibe 🎅
-                    </button>
-                </form>
-
-                <!-- Vibe Result Card (Hidden until submitted) -->
-                <div id="vibeResult" class="hidden rounded-2xl bg-emerald-950/75 border border-amber-300/40 p-6 text-left sm:text-center transition-all duration-300">
-                    <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/25 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-2">
-                        Official North Pole Audit
-                    </div>
-                    <h3 id="vibeHeadline" class="font-serif-holiday text-2xl sm:text-3xl font-bold text-white mb-2"></h3>
-                    <div class="my-4">
-                        <span class="text-xs uppercase tracking-widest text-amber-200/80 block mb-1">Nice List Score</span>
-                        <span id="vibeScore" class="font-festive text-4xl sm:text-5xl font-bold text-amber-300"></span>
-                    </div>
-                    <p id="vibePersona" class="text-sm sm:text-base text-emerald-100/90 max-w-lg mx-auto"></p>
                 </div>
+
+                <div id="giftsGrid" class="gifts-grid"></div>
+                <p id="noFriendFound" class="empty-search hidden">No matching friend found. Try clearing the search box.</p>
             </div>
         </section>
 
-        <!-- Footer -->
-        <footer class="py-10 px-4 text-center border-t border-white/10 text-emerald-200/60 text-xs sm:text-sm pb-28 sm:pb-16">
-            <p>Made with 🎄 holiday cheer &amp; gratitude for your ₹500 Secret Santa contribution • Christmas 2026</p>
+        <!-- =====================================================
+             CLEAN FOOTER
+        ====================================================== -->
+        <footer class="site-footer">
+            <p>Wishing you warmth, laughter, and unforgettable memories — Merry Christmas 2026 🎄✨</p>
         </footer>
-    </main>
+    </div>
 
     <!-- =========================================================
-         FLOATING INTERACTIVE HOLIDAY CONTROLS
+         FLOATING FESTIVE CONTROLS (z-index: 50)
     ========================================================== -->
-    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 sm:gap-3 px-3 py-2 rounded-full bg-emerald-950/85 backdrop-blur-md border border-amber-300/35 shadow-2xl">
-        <button id="blizzardBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white transition-all" title="Toggle Heavy Snow">
+    <div class="floating-controls" role="region" aria-label="Festive controls">
+        <button type="button" id="snowToggleBtn" class="ctrl-btn" title="Toggle Blizzard Mode">
             <span>❄️</span>
-            <span class="hidden sm:inline">Blizzard Mode</span>
-            <span class="sm:hidden">Snow</span>
+            <span class="ctrl-label">Blizzard</span>
         </button>
-
-        <button id="confettiBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium bg-amber-400/20 hover:bg-amber-400/35 text-amber-200 border border-amber-300/30 transition-all" title="Launch Confetti">
+        <button type="button" id="confettiBtn" class="ctrl-btn" title="Celebrate with Confetti">
             <span>🎉</span>
-            <span>Spread Cheer</span>
+            <span class="ctrl-label">Cheer</span>
         </button>
-
-        <button id="chimeBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium bg-red-600/30 hover:bg-red-600/50 text-red-100 border border-red-400/30 transition-all" title="Play Synthesized Holiday Chime">
+        <button type="button" id="chimeBtn" class="ctrl-btn" title="Play Holiday Bell Chime">
             <span id="chimeIcon">🔔</span>
-            <span id="chimeLabel" class="hidden sm:inline">Play Chime</span>
-            <span class="sm:hidden">Chime</span>
+            <span id="chimeLabel" class="ctrl-label">Chime</span>
         </button>
     </div>
 
     <!-- =========================================================
-         JAVASCRIPT: SNOWFALL, CONFETTI, GIFTS, WISHES & AUDIO
+         FULL-SCREEN LIGHTBOX MODAL (z-index: 1000)
+    ========================================================== -->
+    <div id="lightboxModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Full-screen photo viewer">
+        <button type="button" id="lightboxCloseBtn" class="modal-close" aria-label="Close lightbox">✕</button>
+        <button type="button" id="lightboxPrevBtn" class="lightbox-nav lightbox-prev" aria-label="Previous photo">‹</button>
+
+        <div class="lightbox-inner">
+            <div class="lightbox-frame">
+                <canvas id="lightboxCanvas"></canvas>
+            </div>
+            <p id="lightboxCaption" class="lightbox-caption"></p>
+        </div>
+
+        <button type="button" id="lightboxNextBtn" class="lightbox-nav lightbox-next" aria-label="Next photo">›</button>
+    </div>
+
+    <!-- =========================================================
+         PERSONAL GIFT MODAL (z-index: 1000)
+    ========================================================== -->
+    <div id="giftModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Friend gift card modal">
+        <div class="modal-box">
+            <button type="button" id="giftModalCloseBtn" class="modal-close" aria-label="Close gift modal">✕</button>
+
+            <span class="section-eyebrow">Personal Holiday Gift</span>
+            <h3 id="giftModalName" class="section-title" style="font-size: 2.2rem; margin-bottom: 4px;">For Friend</h3>
+            <p id="giftModalCardTitle" class="section-subtitle" style="margin-bottom: 20px;"></p>
+
+            <!-- Gift Password Form -->
+            <div id="giftLockView">
+                <p id="giftModalHint" class="password-hint"></p>
+                <form id="giftUnlockForm" novalidate style="max-width: 360px; margin: 0 auto;">
+                    <div class="input-group">
+                        <input
+                            type="password"
+                            id="giftPasswordInput"
+                            class="text-input"
+                            placeholder="Enter your gift password"
+                            autocomplete="off"
+                        >
+                        <button type="button" id="toggleGiftPwd" class="eye-btn" aria-label="Show or hide gift password">👁️</button>
+                    </div>
+
+                    <div id="giftError" class="error-banner hidden" role="alert"></div>
+
+                    <button type="submit" id="giftUnlockBtn" class="btn btn-gold full-width">
+                        🎁 Unlock Gift
+                    </button>
+                </form>
+            </div>
+
+            <!-- Gift Unlocked PDF View -->
+            <div id="giftUnlockedView" class="hidden">
+                <div class="gift-canvas-frame">
+                    <canvas id="giftCanvas"></canvas>
+                </div>
+
+                <div id="giftPager" class="modal-pager hidden">
+                    <button type="button" id="giftPrevPageBtn" class="btn btn-ghost" style="padding: 8px 16px; font-size: 0.82rem;">← Prev</button>
+                    <span id="giftPageIndicator" class="pager-text">Page 1 of 1</span>
+                    <button type="button" id="giftNextPageBtn" class="btn btn-ghost" style="padding: 8px 16px; font-size: 0.82rem;">Next →</button>
+                </div>
+
+                <div style="margin-top: 12px;">
+                    <button type="button" id="relockGiftBtn" class="btn btn-cranberry" style="padding: 10px 20px; font-size: 0.85rem;">
+                        🔒 Re-lock Gift
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         JAVASCRIPT
     ========================================================== -->
     <script>
-        /* -------------------------------------------------------
-           1. TWINKLING FAIRY LIGHTS GENERATOR
-        ------------------------------------------------------- */
-        function buildFairyLights() {
-            const container = document.getElementById('fairyLightsRow');
-            const bulbCount = Math.max(14, Math.floor(window.innerWidth / 52));
-            container.innerHTML = '';
-            for (let i = 0; i < bulbCount; i++) {
-                const bulb = document.createElement('div');
-                bulb.className = 'bulb';
-                container.appendChild(bulb);
+        /* =========================================================
+           1. EASY-TO-EDIT PUBLISH-READY CONFIGURATION
+           Upload this HTML file alongside `memories.pdf` and your
+           `gifts/` folder containing each friend's password-protected PDF.
+        ========================================================== */
+        const CONFIG = {
+            hero: {
+                badge: "Christmas 2026",
+                title: "Christmas Memories & Gifts",
+                subtitle: "A private winter keepsake dedicated to our favorite people and unforgettable moments.",
+                dedication: "“Some moments are too special to leave buried in a camera roll. This little corner of the web is dedicated to all of you—for the endless laughter, late-night talks, and the warmth you bring into every season.”"
+            },
+            memories: {
+                title: "Our Event Memories",
+                subtitle: "All event photos are stored safely inside our password-protected PDF. Enter the password below to reveal them.",
+                pdfUrl: "./gifts/2026chrismasmemories.pdf",
+                passwordHint: "Our group secret word"
+            },
+            giftCards: [
+    {
+        id: "ajay",
+        friendName: "Ajay",
+        cardTitle: "Partner in Every Adventure",
+        pdfUrl: "./gifts/ajay.pdf",
+        hint: "Ask Sangram",
+        accent: "#d4a017"
+    },
+    {
+        id: "akanksha",
+        friendName: "Akanksha",
+        cardTitle: "Pocketful of Sunshine",
+        pdfUrl: "./gifts/akanksha.pdf",
+        hint: "Ask Sangram",
+        accent: "#2e6da4"
+    },
+    {
+        id: "ananta",
+        friendName: "Ananta",
+        cardTitle: "Winter Roadtrip MVP",
+        pdfUrl: "./gifts/ananta.pdf",
+        hint: "Ask Sangram",
+        accent: "#c0392b"
+    },
+    {
+        id: "archana",
+        friendName: "Archana",
+        cardTitle: "Graceful & Warmhearted Soul",
+        pdfUrl: "./gifts/archana.pdf",
+        hint: "Ask Sangram",
+        accent: "#7d3c98"
+    },
+    {
+        id: "athira",
+        friendName: "Athira",
+        cardTitle: "Golden Hearted Queen",
+        pdfUrl: "./gifts/athira.pdf",
+        hint: "Ask Sangram",
+        accent: "#1e8449"
+    },
+    {
+        id: "azim",
+        friendName: "Azim",
+        cardTitle: "Soulful Verse Weaver",
+        pdfUrl: "./gifts/azim.pdf",
+        hint: "Ask Sangram",
+        accent: "#c86428"
+    },
+    {
+        id: "manvi",
+        friendName: "Manvi",
+        cardTitle: "Sparkle & Chaos Queen",
+        pdfUrl: "./gifts/manvi.pdf",
+        hint: "Ask Sangram",
+        accent: "#16a085"
+    },
+    {
+        id: "maryam",
+        friendName: "Maryam",
+        cardTitle: "Poetic Caretaker",
+        pdfUrl: "./gifts/maryam.pdf",
+        hint: "Ask Sangram",
+        accent: "#2980b9"
+    },
+    {
+        id: "naveen",
+        friendName: "Naveen",
+        cardTitle: "Highway & Horsepower Ace",
+        pdfUrl: "./gifts/naveen.pdf",
+        hint: "Ask Sangram",
+        accent: "#8e44ad"
+    },
+    {
+        id: "priya",
+        friendName: "Priya",
+        cardTitle: "Brilliance & Charm",
+        pdfUrl: "./gifts/priya.pdf",
+        hint: "Ask Sangram",
+        accent: "#d35400"
+    },
+    {
+        id: "rishabh",
+        friendName: "Rishabh",
+        cardTitle: "Spotlight Favorite",
+        pdfUrl: "./gifts/rishabh.pdf",
+        hint: "Ask Sangram",
+        accent: "#27ae60"
+    },
+    {
+        id: "ritika",
+        friendName: "Ritika",
+        cardTitle: "Joyful Spirit",
+        pdfUrl: "./gifts/ritika.pdf",
+        hint: "Ask Sangram",
+        accent: "#c0392b"
+    },
+    {
+        id: "shagun",
+        friendName: "Shagun",
+        cardTitle: "Radiant Chaos Princess",
+        pdfUrl: "./gifts/shagun.pdf",
+        hint: "Ask Sangram",
+        accent: "#d4a017"
+    },
+    {
+        id: "unais",
+        friendName: "Unais",
+        cardTitle: "Day-One Macha",
+        pdfUrl: "./gifts/unais.pdf",
+        hint: "Ask Sangram",
+        accent: "#2e6da4"
+    }
+]
+        };
+
+        // Configure PDF.js worker safely
+        if (typeof pdfjsLib !== "undefined") {
+            pdfjsLib.GlobalWorkerOptions.workerSrc =
+                "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        }
+
+        /* =========================================================
+           2. APPLICATION STATE
+        ========================================================== */
+        const state = {
+            memoriesPdf: null,
+            memoriesTotalPages: 0,
+            lightboxPage: 1,
+
+            giftPdfs: {}, // { [gift.id]: PDFDocumentProxy }
+            activeGift: null,
+            activeGiftPage: 1
+        };
+
+        /* =========================================================
+           3. POPULATE STATIC CONFIG CONTENT
+        ========================================================== */
+        document.getElementById("heroBadge").textContent = CONFIG.hero.badge;
+        document.getElementById("heroTitle").textContent = CONFIG.hero.title;
+        document.getElementById("heroSubtitle").textContent = CONFIG.hero.subtitle;
+        document.getElementById("heroDedication").textContent = CONFIG.hero.dedication;
+
+        document.getElementById("memoriesTitle").textContent = CONFIG.memories.title;
+        document.getElementById("memoriesSubtitle").textContent = CONFIG.memories.subtitle;
+        document.getElementById("memoriesHint").textContent = CONFIG.memories.passwordHint
+            ? `Hint: ${CONFIG.memories.passwordHint}`
+            : "";
+
+        /* =========================================================
+           4. PDF.JS HELPERS & SPECIFIC ERROR HANDLING
+        ========================================================== */
+        function getPdfErrorMessage(err, url) {
+            if (!err) return "Unable to open this PDF. Please try again.";
+            if (err.name === "PasswordException") {
+                if (err.code === 1) return "Please enter the password.";
+                if (err.code === 2) return "Incorrect password. Please try again.";
+                return "Incorrect password. Please try again.";
+            }
+            if (
+                err.name === "MissingPDFException" ||
+                err.name === "UnexpectedResponseException" ||
+                (err.message && /404|fetch|network|missing/i.test(err.message))
+            ) {
+                return `PDF file not found at ${url}. Upload the password-protected PDF to this path when publishing.`;
+            }
+            return `PDF file not found at ${url}. Upload the password-protected PDF to this path when publishing.`;
+        }
+
+        async function renderPdfPage(pdfDoc, pageNum, canvas, scale) {
+            const page = await pdfDoc.getPage(pageNum);
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const viewport = page.getViewport({ scale: scale * dpr });
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            const ctx = canvas.getContext("2d");
+            await page.render({ canvasContext: ctx, viewport }).promise;
+        }
+
+        /* =========================================================
+           5. MEMORIES VAULT LOGIC (NO AUTO-FETCH ON LOAD)
+        ========================================================== */
+        const memoriesLockCard = document.getElementById("memoriesLockCard");
+        const memoriesUnlocked = document.getElementById("memoriesUnlocked");
+        const memoriesPasswordInput = document.getElementById("memoriesPasswordInput");
+        const memoriesError = document.getElementById("memoriesError");
+        const memoriesUnlockBtn = document.getElementById("memoriesUnlockBtn");
+        const memoriesProgressWrap = document.getElementById("memoriesProgressWrap");
+        const memoriesProgressText = document.getElementById("memoriesProgressText");
+        const memoriesProgressBar = document.getElementById("memoriesProgressBar");
+        const memoriesGrid = document.getElementById("memoriesGrid");
+
+        document.getElementById("toggleMemoriesPwd").addEventListener("click", () => {
+            memoriesPasswordInput.type = memoriesPasswordInput.type === "password" ? "text" : "password";
+        });
+
+        document.getElementById("memoriesUnlockForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            memoriesError.classList.add("hidden");
+
+            const password = memoriesPasswordInput.value;
+            if (!password) {
+                memoriesError.textContent = "Please enter the password.";
+                memoriesError.classList.remove("hidden");
+                return;
+            }
+
+            if (typeof pdfjsLib === "undefined") {
+                memoriesError.textContent = "PDF viewer library failed to load. Please check your internet connection.";
+                memoriesError.classList.remove("hidden");
+                return;
+            }
+
+            memoriesUnlockBtn.disabled = true;
+            memoriesUnlockBtn.textContent = "Unlocking...";
+
+            try {
+                const pdfDoc = await pdfjsLib.getDocument({
+                    url: CONFIG.memories.pdfUrl,
+                    password: password
+                }).promise;
+
+                state.memoriesPdf = pdfDoc;
+                state.memoriesTotalPages = pdfDoc.numPages;
+
+                launchConfetti(80);
+                playCelebrationChime();
+                await showMemoriesGallery();
+            } catch (err) {
+                memoriesError.textContent = getPdfErrorMessage(err, CONFIG.memories.pdfUrl);
+                memoriesError.classList.remove("hidden");
+            } finally {
+                memoriesUnlockBtn.disabled = false;
+                memoriesUnlockBtn.textContent = "✨ Unlock Memories";
+            }
+        });
+
+        async function showMemoriesGallery() {
+            memoriesLockCard.classList.add("hidden");
+            memoriesUnlocked.classList.remove("hidden");
+            memoriesProgressWrap.classList.remove("hidden");
+            memoriesProgressBar.style.width = "0%";
+            memoriesGrid.innerHTML = "";
+            document.getElementById("memoriesCountHeading").textContent =
+                `Unlocked Memories (${state.memoriesTotalPages} Photos)`;
+
+            for (let pageNum = 1; pageNum <= state.memoriesTotalPages; pageNum++) {
+                if (!state.memoriesPdf) return;
+
+                memoriesProgressText.textContent = `Rendering memory ${pageNum} of ${state.memoriesTotalPages}...`;
+                memoriesProgressBar.style.width = `${Math.round((pageNum / state.memoriesTotalPages) * 100)}%`;
+
+                const card = document.createElement("div");
+                card.className = "polaroid-card";
+
+                const frame = document.createElement("div");
+                frame.className = "polaroid-frame";
+
+                const canvas = document.createElement("canvas");
+                frame.appendChild(canvas);
+
+                const caption = document.createElement("div");
+                caption.className = "polaroid-caption";
+                caption.innerHTML = `
+                    <span class="polaroid-title">Memory #${pageNum}</span>
+                    <span class="polaroid-badge">${pageNum} / ${state.memoriesTotalPages}</span>
+                `;
+
+                card.appendChild(frame);
+                card.appendChild(caption);
+                card.addEventListener("click", () => openLightbox(pageNum));
+                memoriesGrid.appendChild(card);
+
+                await renderPdfPage(state.memoriesPdf, pageNum, canvas, 1.3);
+            }
+
+            memoriesProgressWrap.classList.add("hidden");
+        }
+
+        document.getElementById("lockMemoriesBtn").addEventListener("click", () => {
+            if (state.memoriesPdf) {
+                try { state.memoriesPdf.destroy(); } catch (_) {}
+                state.memoriesPdf = null;
+            }
+            state.memoriesTotalPages = 0;
+            memoriesGrid.innerHTML = "";
+            memoriesPasswordInput.value = "";
+            memoriesPasswordInput.type = "password";
+            memoriesError.classList.add("hidden");
+            memoriesUnlocked.classList.add("hidden");
+            memoriesLockCard.classList.remove("hidden");
+            closeLightbox();
+        });
+
+        /* =========================================================
+           6. FULL-SCREEN LIGHTBOX
+        ========================================================== */
+        const lightboxModal = document.getElementById("lightboxModal");
+        const lightboxCanvas = document.getElementById("lightboxCanvas");
+        const lightboxCaption = document.getElementById("lightboxCaption");
+
+        async function openLightbox(pageNum) {
+            if (!state.memoriesPdf) return;
+            state.lightboxPage = pageNum;
+            lightboxModal.classList.remove("hidden");
+            await updateLightboxCanvas();
+        }
+
+        async function updateLightboxCanvas() {
+            if (!state.memoriesPdf) return;
+            lightboxCaption.textContent = `Memory ${state.lightboxPage} of ${state.memoriesTotalPages}`;
+            await renderPdfPage(state.memoriesPdf, state.lightboxPage, lightboxCanvas, 1.9);
+        }
+
+        function closeLightbox() {
+            lightboxModal.classList.add("hidden");
+        }
+
+        document.getElementById("lightboxCloseBtn").addEventListener("click", closeLightbox);
+        document.getElementById("lightboxPrevBtn").addEventListener("click", () => {
+            if (!state.memoriesTotalPages) return;
+            state.lightboxPage = state.lightboxPage > 1 ? state.lightboxPage - 1 : state.memoriesTotalPages;
+            updateLightboxCanvas();
+        });
+        document.getElementById("lightboxNextBtn").addEventListener("click", () => {
+            if (!state.memoriesTotalPages) return;
+            state.lightboxPage = state.lightboxPage < state.memoriesTotalPages ? state.lightboxPage + 1 : 1;
+            updateLightboxCanvas();
+        });
+        lightboxModal.addEventListener("click", (e) => {
+            if (e.target === lightboxModal) closeLightbox();
+        });
+
+        /* =========================================================
+           7. GIFT CARDS GRID & PERSONAL GIFT MODAL
+        ========================================================== */
+        const giftsGrid = document.getElementById("giftsGrid");
+        const friendSearchInput = document.getElementById("friendSearchInput");
+        const noFriendFound = document.getElementById("noFriendFound");
+
+        const giftModal = document.getElementById("giftModal");
+        const giftLockView = document.getElementById("giftLockView");
+        const giftUnlockedView = document.getElementById("giftUnlockedView");
+        const giftPasswordInput = document.getElementById("giftPasswordInput");
+        const giftError = document.getElementById("giftError");
+        const giftUnlockBtn = document.getElementById("giftUnlockBtn");
+        const giftCanvas = document.getElementById("giftCanvas");
+        const giftPager = document.getElementById("giftPager");
+        const giftPageIndicator = document.getElementById("giftPageIndicator");
+
+        document.getElementById("toggleGiftPwd").addEventListener("click", () => {
+            giftPasswordInput.type = giftPasswordInput.type === "password" ? "text" : "password";
+        });
+
+        function renderGiftCards(filterText = "") {
+            giftsGrid.innerHTML = "";
+            const query = filterText.trim().toLowerCase();
+            let shown = 0;
+
+            CONFIG.giftCards.forEach((gift) => {
+                const match =
+                    !query ||
+                    gift.friendName.toLowerCase().includes(query) ||
+                    gift.cardTitle.toLowerCase().includes(query);
+                if (!match) return;
+                shown++;
+
+                const isUnwrapped = Boolean(state.giftPdfs[gift.id]);
+                const card = document.createElement("article");
+                card.className = "gift-card";
+                card.style.setProperty("--card-accent", gift.accent || "#c0392b");
+
+                card.innerHTML = `
+                    <div class="gift-ribbon"></div>
+                    <div>
+                        <div class="gift-card-top">
+                            <div class="gift-bow" aria-hidden="true">${isUnwrapped ? "🎉" : "🎀"}</div>
+                            <span class="status-pill ${isUnwrapped ? "status-unwrapped" : "status-locked"}">
+                                ${isUnwrapped ? "Unwrapped" : "Locked"}
+                            </span>
+                        </div>
+                        <h3 class="gift-name">For ${gift.friendName}</h3>
+                        <p class="gift-subtitle">${gift.cardTitle}</p>
+                    </div>
+                    <button type="button" class="gift-open-btn">
+                        ${isUnwrapped ? "View Gift Card" : "Open Gift Card"}
+                    </button>
+                `;
+
+                card.querySelector(".gift-open-btn").addEventListener("click", () => openGiftModal(gift));
+                giftsGrid.appendChild(card);
+            });
+
+            noFriendFound.classList.toggle("hidden", shown > 0);
+        }
+
+        friendSearchInput.addEventListener("input", (e) => {
+            renderGiftCards(e.target.value);
+        });
+
+        async function openGiftModal(gift) {
+            state.activeGift = gift;
+            state.activeGiftPage = 1;
+
+            document.getElementById("giftModalName").textContent = `For ${gift.friendName}`;
+            document.getElementById("giftModalCardTitle").textContent = gift.cardTitle;
+            document.getElementById("giftModalHint").textContent = gift.hint ? `Hint: ${gift.hint}` : "";
+
+            giftError.classList.add("hidden");
+            giftPasswordInput.value = "";
+            giftPasswordInput.type = "password";
+            giftModal.classList.remove("hidden");
+
+            if (state.giftPdfs[gift.id]) {
+                await showUnlockedGiftPage(1);
+            } else {
+                giftUnlockedView.classList.add("hidden");
+                giftLockView.classList.remove("hidden");
+                setTimeout(() => giftPasswordInput.focus(), 60);
             }
         }
-        buildFairyLights();
-        window.addEventListener('resize', buildFairyLights);
 
-        /* -------------------------------------------------------
-           2. HTML5 CANVAS SNOWFALL + BLIZZARD MODE
-        ------------------------------------------------------- */
-        const snowCanvas = document.getElementById('snowCanvas');
-        const snowCtx = snowCanvas.getContext('2d');
+        async function showUnlockedGiftPage(pageNum) {
+            const gift = state.activeGift;
+            if (!gift) return;
+            const pdfDoc = state.giftPdfs[gift.id];
+            if (!pdfDoc) return;
+
+            const total = pdfDoc.numPages;
+            state.activeGiftPage = Math.min(Math.max(1, pageNum), total);
+
+            giftLockView.classList.add("hidden");
+            giftUnlockedView.classList.remove("hidden");
+
+            await renderPdfPage(pdfDoc, state.activeGiftPage, giftCanvas, 1.6);
+
+            if (total > 1) {
+                giftPager.classList.remove("hidden");
+                giftPageIndicator.textContent = `Page ${state.activeGiftPage} of ${total}`;
+            } else {
+                giftPager.classList.add("hidden");
+            }
+        }
+
+        document.getElementById("giftUnlockForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const gift = state.activeGift;
+            if (!gift) return;
+
+            giftError.classList.add("hidden");
+            const password = giftPasswordInput.value;
+            if (!password) {
+                giftError.textContent = "Please enter the password.";
+                giftError.classList.remove("hidden");
+                return;
+            }
+
+            if (typeof pdfjsLib === "undefined") {
+                giftError.textContent = "PDF viewer library failed to load. Please check your internet connection.";
+                giftError.classList.remove("hidden");
+                return;
+            }
+
+            giftUnlockBtn.disabled = true;
+            giftUnlockBtn.textContent = "Unlocking...";
+
+            try {
+                const pdfDoc = await pdfjsLib.getDocument({
+                    url: gift.pdfUrl,
+                    password: password
+                }).promise;
+
+                state.giftPdfs[gift.id] = pdfDoc;
+                renderGiftCards(friendSearchInput.value);
+                await showUnlockedGiftPage(1);
+                launchConfetti(80);
+                playCelebrationChime();
+            } catch (err) {
+                giftError.textContent = getPdfErrorMessage(err, gift.pdfUrl);
+                giftError.classList.remove("hidden");
+            } finally {
+                giftUnlockBtn.disabled = false;
+                giftUnlockBtn.textContent = "🎁 Unlock Gift";
+            }
+        });
+
+        document.getElementById("giftPrevPageBtn").addEventListener("click", () => {
+            const gift = state.activeGift;
+            if (!gift || !state.giftPdfs[gift.id]) return;
+            const total = state.giftPdfs[gift.id].numPages;
+            const prev = state.activeGiftPage > 1 ? state.activeGiftPage - 1 : total;
+            showUnlockedGiftPage(prev);
+        });
+
+        document.getElementById("giftNextPageBtn").addEventListener("click", () => {
+            const gift = state.activeGift;
+            if (!gift || !state.giftPdfs[gift.id]) return;
+            const total = state.giftPdfs[gift.id].numPages;
+            const next = state.activeGiftPage < total ? state.activeGiftPage + 1 : 1;
+            showUnlockedGiftPage(next);
+        });
+
+        document.getElementById("relockGiftBtn").addEventListener("click", () => {
+            const gift = state.activeGift;
+            if (!gift) return;
+            if (state.giftPdfs[gift.id]) {
+                try { state.giftPdfs[gift.id].destroy(); } catch (_) {}
+                delete state.giftPdfs[gift.id];
+            }
+            const ctx = giftCanvas.getContext("2d");
+            ctx.clearRect(0, 0, giftCanvas.width, giftCanvas.height);
+            renderGiftCards(friendSearchInput.value);
+            openGiftModal(gift);
+        });
+
+        function closeGiftModal() {
+            giftModal.classList.add("hidden");
+        }
+
+        document.getElementById("giftModalCloseBtn").addEventListener("click", closeGiftModal);
+        giftModal.addEventListener("click", (e) => {
+            if (e.target === giftModal) closeGiftModal();
+        });
+
+        // Keyboard navigation for modals
+        document.addEventListener("keydown", (e) => {
+            if (!lightboxModal.classList.contains("hidden")) {
+                if (e.key === "Escape") closeLightbox();
+                if (e.key === "ArrowLeft") document.getElementById("lightboxPrevBtn").click();
+                if (e.key === "ArrowRight") document.getElementById("lightboxNextBtn").click();
+            } else if (!giftModal.classList.contains("hidden")) {
+                if (e.key === "Escape") closeGiftModal();
+            }
+        });
+
+        /* =========================================================
+           8. FAIRY LIGHTS, SNOWFALL, CONFETTI & WEB AUDIO CHIME
+        ========================================================== */
+        function buildFairyLights() {
+            const strip = document.getElementById("fairyLights");
+            const count = Math.max(12, Math.floor(window.innerWidth / 58));
+            strip.innerHTML = "";
+            for (let i = 0; i < count; i++) {
+                const bulb = document.createElement("span");
+                bulb.className = "bulb";
+                strip.appendChild(bulb);
+            }
+        }
+
+        const snowCanvas = document.getElementById("snowCanvas");
+        const snowCtx = snowCanvas.getContext("2d");
+        const confettiCanvas = document.getElementById("confettiCanvas");
+        const confettiCtx = confettiCanvas.getContext("2d");
+
         let blizzardMode = false;
         let snowflakes = [];
+        let confettiPieces = [];
 
         function resizeCanvases() {
             snowCanvas.width = window.innerWidth;
@@ -502,81 +1695,71 @@
             confettiCanvas.height = window.innerHeight;
         }
 
-        function initSnowflakes() {
-            const count = blizzardMode ? 220 : 85;
+        function initSnow() {
+            const count = blizzardMode ? 180 : 75;
             snowflakes = [];
             for (let i = 0; i < count; i++) {
                 snowflakes.push({
                     x: Math.random() * snowCanvas.width,
                     y: Math.random() * snowCanvas.height,
-                    radius: Math.random() * (blizzardMode ? 3.5 : 2.6) + 0.8,
-                    speedY: Math.random() * (blizzardMode ? 3.2 : 1.1) + 0.5,
-                    speedX: (Math.random() - 0.5) * (blizzardMode ? 3.5 : 0.7),
-                    opacity: Math.random() * 0.65 + 0.25
+                    r: Math.random() * (blizzardMode ? 3.2 : 2.3) + 0.8,
+                    vy: Math.random() * (blizzardMode ? 2.8 : 1.0) + 0.45,
+                    vx: (Math.random() - 0.5) * (blizzardMode ? 2.6 : 0.6),
+                    alpha: Math.random() * 0.6 + 0.25
                 });
             }
         }
 
         function animateSnow() {
             snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-            for (const flake of snowflakes) {
+            for (const f of snowflakes) {
                 snowCtx.beginPath();
-                snowCtx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
-                snowCtx.fillStyle = `rgba(255, 255, 255, ${flake.opacity})`;
+                snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                snowCtx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
                 snowCtx.fill();
 
-                flake.y += flake.speedY;
-                flake.x += flake.speedX + (blizzardMode ? 1.4 : 0);
-
-                if (flake.y > snowCanvas.height) {
-                    flake.y = -5;
-                    flake.x = Math.random() * snowCanvas.width;
+                f.y += f.vy;
+                f.x += f.vx + (blizzardMode ? 1.1 : 0);
+                if (f.y > snowCanvas.height) {
+                    f.y = -4;
+                    f.x = Math.random() * snowCanvas.width;
                 }
-                if (flake.x > snowCanvas.width) flake.x = 0;
-                if (flake.x < 0) flake.x = snowCanvas.width;
+                if (f.x > snowCanvas.width) f.x = 0;
+                if (f.x < 0) f.x = snowCanvas.width;
             }
             requestAnimationFrame(animateSnow);
         }
 
-        /* -------------------------------------------------------
-           3. FESTIVE CONFETTI CANNON (CANVAS)
-        ------------------------------------------------------- */
-        const confettiCanvas = document.getElementById('confettiCanvas');
-        const confettiCtx = confettiCanvas.getContext('2d');
-        let confettiPieces = [];
-
-        function launchConfetti(count = 75) {
-            const colors = ['#ef4444', '#fbbf24', '#22c55e', '#fde68a', '#ffffff', '#f43f5e'];
+        function launchConfetti(count = 70) {
+            const colors = ["#f4c95d", "#d64545", "#34d399", "#ffffff", "#60a5fa", "#fde68a"];
             for (let i = 0; i < count; i++) {
                 confettiPieces.push({
                     x: window.innerWidth * (0.25 + Math.random() * 0.5),
-                    y: window.innerHeight * 0.65,
-                    vx: (Math.random() - 0.5) * 14,
-                    vy: -(Math.random() * 12 + 6),
+                    y: window.innerHeight * 0.6,
+                    vx: (Math.random() - 0.5) * 13,
+                    vy: -(Math.random() * 11 + 5),
                     size: Math.random() * 7 + 4,
                     color: colors[Math.floor(Math.random() * colors.length)],
-                    rotation: Math.random() * 360,
-                    rotSpeed: (Math.random() - 0.5) * 12,
-                    gravity: 0.26,
-                    life: 140
+                    rot: Math.random() * 360,
+                    vrot: (Math.random() - 0.5) * 10,
+                    life: 130
                 });
             }
         }
 
         function animateConfetti() {
             confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-            confettiPieces = confettiPieces.filter(p => p.life > 0);
-
+            confettiPieces = confettiPieces.filter((p) => p.life > 0);
             for (const p of confettiPieces) {
                 p.x += p.vx;
                 p.y += p.vy;
-                p.vy += p.gravity;
-                p.rotation += p.rotSpeed;
+                p.vy += 0.24;
+                p.rot += p.vrot;
                 p.life--;
 
                 confettiCtx.save();
                 confettiCtx.translate(p.x, p.y);
-                confettiCtx.rotate((p.rotation * Math.PI) / 180);
+                confettiCtx.rotate((p.rot * Math.PI) / 180);
                 confettiCtx.fillStyle = p.color;
                 confettiCtx.globalAlpha = Math.min(1, p.life / 30);
                 confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
@@ -585,264 +1768,94 @@
             requestAnimationFrame(animateConfetti);
         }
 
-        /* -------------------------------------------------------
-           4. DRAW A HOLIDAY WISH GENERATOR
-        ------------------------------------------------------- */
-        const holidayWishes = [
-            "May your Christmas sparkle with moments of love, laughter, and goodwill—and may 2027 be your brightest year yet!",
-            "Wishing you a holiday season full of warm blankets, sweet treats, and people who make your heart feel at home.",
-            "May your ₹500 Secret Santa generosity return to you as 500 moments of pure joy this coming year!",
-            "Here’s to cozy winter nights, twinkling lights, and waking up excited for every new day in 2027.",
-            "May Santa bring you everything on your wishlist—plus a little extra peace, luck, and laughter!",
-            "Wishing you zero stress, maximum dessert, and a New Year overflowing with wonderful surprises."
-        ];
-
-        const drawWishBtn = document.getElementById('drawWishBtn');
-        const wishText = document.getElementById('wishText');
-        let lastWishIndex = -1;
-
-        drawWishBtn.addEventListener('click', () => {
-            let idx;
-            do {
-                idx = Math.floor(Math.random() * holidayWishes.length);
-            } while (idx === lastWishIndex);
-            lastWishIndex = idx;
-
-            wishText.style.opacity = '0';
-            setTimeout(() => {
-                wishText.textContent = `“${holidayWishes[idx]}”`;
-                wishText.style.opacity = '1';
-            }, 150);
-            launchConfetti(60);
-        });
-
-        /* -------------------------------------------------------
-           5. MYSTERY GIFT BOXES ("WHAT DID YOUR ₹500 BUY?")
-        ------------------------------------------------------- */
-        const mysteryGifts = [
-            {
-                emoji: "🍰",
-                title: "Unlimited Holiday Calories Pass",
-                desc: "Officially exempts all Christmas cake, cookies, and hot chocolate from counting until January 2nd.",
-                joke: "Joke: What do snowmen eat for breakfast? Frosted Flakes!"
-            },
-            {
-                emoji: "🧦",
-                title: "World's Coziest Virtual Socks",
-                desc: "100% imaginary merino wool. Guaranteed to never lose their twin in the laundry.",
-                joke: "Joke: Why is Santa always so jolly? Because he knows where all the good snacks are!"
-            },
-            {
-                emoji: "🎟️",
-                title: "VIP Pass to Skip Small Talk",
-                desc: "Flash this virtual pass whenever someone asks 'So, what are your plans for next year?'",
-                joke: "Joke: What do you call an elf who sings? A wrapper!"
-            },
-            {
-                emoji: "🛷",
-                title: "Front-Row Seat on Santa's Sleigh",
-                desc: "Includes complimentary reindeer snacks and zero traffic jams on Christmas Eve.",
-                joke: "Joke: What kind of motorbike does Santa ride? A Holly Davidson!"
-            },
-            {
-                emoji: "☕",
-                title: "Infinite Hot Cocoa Mug",
-                desc: "Magically refills itself with extra marshmallows every time you sigh at your inbox.",
-                joke: "Joke: What does a snowman say when he's angry? 'I'm having a meltdown!'"
-            },
-            {
-                emoji: "✨",
-                title: "Lifetime Supply of Good Karma",
-                desc: "Directly funded by your ₹500 Secret Santa contribution. Valid across all timelines.",
-                joke: "Joke: Why did the Christmas tree go to the barber? It needed a trim!"
-            }
-        ];
-
-        const giftGrid = document.getElementById('giftGrid');
-
-        function renderGiftBoxes() {
-            giftGrid.innerHTML = '';
-            mysteryGifts.forEach((gift, index) => {
-                const card = document.createElement('div');
-                card.className = 'gift-box glass-card rounded-3xl p-6 cursor-pointer flex flex-col items-center justify-center text-center min-h-[220px] relative overflow-hidden';
-                card.innerHTML = `
-                    <div class="closed-state flex flex-col items-center">
-                        <div class="text-6xl mb-3 drop-shadow-lg">🎁</div>
-                        <h3 class="font-serif-holiday text-xl font-bold text-amber-200">Mystery Box #${index + 1}</h3>
-                        <p class="text-xs text-emerald-200/75 mt-1">Click to unwrap!</p>
-                    </div>
-                    <div class="open-state hidden flex-col items-center">
-                        <div class="text-4xl mb-2">${gift.emoji}</div>
-                        <h3 class="font-serif-holiday text-lg font-bold text-amber-300 mb-1">${gift.title}</h3>
-                        <p class="text-xs sm:text-sm text-emerald-100/90 mb-3">${gift.desc}</p>
-                        <p class="text-xs text-amber-200/80 italic bg-emerald-950/60 px-3 py-1.5 rounded-xl border border-amber-200/20">${gift.joke}</p>
-                    </div>
-                `;
-
-                card.addEventListener('click', () => {
-                    if (card.classList.contains('opened')) return;
-                    card.classList.add('opened');
-                    card.classList.remove('glass-card');
-                    card.classList.add('glass-card-red');
-                    card.querySelector('.closed-state').classList.add('hidden');
-                    card.querySelector('.open-state').classList.remove('hidden');
-                    card.querySelector('.open-state').classList.add('flex');
-                    launchConfetti(35);
-                });
-
-                giftGrid.appendChild(card);
-            });
-        }
-
-        document.getElementById('rewrapBtn').addEventListener('click', renderGiftBoxes);
-        renderGiftBoxes();
-
-        /* -------------------------------------------------------
-           6. NAUGHTY OR NICE & SECRET SANTA VIBE CHECKER
-        ------------------------------------------------------- */
-        const personas = [
-            {
-                title: "The Generous Gingerbread Legend",
-                desc: "Because you donated ₹500, Santa’s elves upgraded your Nice List profile to Platinum Tier. Expect extra cookies and peak holiday luck!"
-            },
-            {
-                title: "Chief Reindeer Spoiling Officer",
-                desc: "Rudolph personally vouched for you. Your ₹500 Secret Santa energy radiates pure main-character holiday warmth."
-            },
-            {
-                title: "Santa’s Certified VIP Elf",
-                desc: "You don’t just spread cheer—you fund it! Your Secret Santa recipient is officially the luckiest person in the room."
-            },
-            {
-                title: "The Cozy Cocoa Connoisseur",
-                desc: "100% Nice, 0% Grinch. Your ₹500 contribution has been engraved in gold leaf at the North Pole."
-            }
-        ];
-
-        const vibeForm = document.getElementById('vibeForm');
-        const vibeNameInput = document.getElementById('vibeNameInput');
-        const vibeResult = document.getElementById('vibeResult');
-        const vibeHeadline = document.getElementById('vibeHeadline');
-        const vibeScore = document.getElementById('vibeScore');
-        const vibePersona = document.getElementById('vibePersona');
-
-        vibeForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const rawName = vibeNameInput.value.trim();
-            const name = rawName ? rawName : 'Generous Secret Santa';
-
-            // Deterministic but playful rigged Nice List score (always 99% to 500%!)
-            let hash = 0;
-            for (let i = 0; i < name.length; i++) {
-                hash = name.charCodeAt(i) + ((hash << 5) - hash);
-            }
-            const persona = personas[Math.abs(hash) % personas.length];
-            const bonusScores = ['100% NICE ✨', '110% EXTRA NICE 🎄', '500% LEGENDARY NICE 🎅', '99.99% PURE GOLD ⭐'];
-            const score = bonusScores[Math.abs(hash) % bonusScores.length];
-
-            vibeHeadline.textContent = `${name} — ${persona.title}`;
-            vibeScore.textContent = score;
-            vibePersona.textContent = persona.desc;
-
-            vibeResult.classList.remove('hidden');
-            launchConfetti(65);
-        });
-
-        /* -------------------------------------------------------
-           7. FLOATING CONTROLS: BLIZZARD, CONFETTI & WEB AUDIO CHIME
-        ------------------------------------------------------- */
-        const blizzardBtn = document.getElementById('blizzardBtn');
-        blizzardBtn.addEventListener('click', () => {
+        // Floating Controls
+        const snowToggleBtn = document.getElementById("snowToggleBtn");
+        snowToggleBtn.addEventListener("click", () => {
             blizzardMode = !blizzardMode;
-            initSnowflakes();
-            blizzardBtn.classList.toggle('bg-sky-400/30', blizzardMode);
-            blizzardBtn.classList.toggle('border', blizzardMode);
-            blizzardBtn.classList.toggle('border-sky-300/50', blizzardMode);
+            snowToggleBtn.classList.toggle("active", blizzardMode);
+            initSnow();
         });
 
-        document.getElementById('confettiBtn').addEventListener('click', () => {
-            launchConfetti(90);
+        document.getElementById("confettiBtn").addEventListener("click", () => {
+            launchConfetti(85);
         });
 
-        // Built-in Web Audio API Festive Chime (100% Browser-Only, No External Files)
+        // Web Audio API Bell Chime
         let audioCtx = null;
-        let chimeInterval = null;
-        let isChimePlaying = false;
-        const chimeBtn = document.getElementById('chimeBtn');
-        const chimeIcon = document.getElementById('chimeIcon');
-        const chimeLabel = document.getElementById('chimeLabel');
+        let chimeTimer = null;
+        let chimePlaying = false;
+        const chimeNotes = [523.25, 659.25, 783.99, 1046.5, 880, 783.99, 659.25, 587.33, 523.25, 0];
+        let chimeStep = 0;
 
-        // Cheerful original winter bell chime sequence (C major / pentatonic sparkle)
-        const chimeNotes = [
-            523.25, 659.25, 783.99, 1046.50,
-            880.00, 783.99, 659.25, 587.33,
-            523.25, 659.25, 783.99, 659.25,
-            587.33, 659.25, 523.25, 0
-        ];
-        let noteStep = 0;
-
-        function playBellNote(freq) {
+        function playTone(freq) {
             if (!freq || !audioCtx) return;
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
-
-            osc.type = 'sine';
+            osc.type = "sine";
             osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-
             gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.65);
-
+            gain.gain.exponentialRampToValueAtTime(0.1, audioCtx.currentTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.6);
             osc.connect(gain);
             gain.connect(audioCtx.destination);
-
             osc.start();
-            osc.stop(audioCtx.currentTime + 0.7);
+            osc.stop(audioCtx.currentTime + 0.65);
         }
 
-        chimeBtn.addEventListener('click', () => {
-            if (!isChimePlaying) {
+        function playCelebrationChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!audioCtx) audioCtx = new AudioCtx();
+                if (audioCtx.state === "suspended") audioCtx.resume();
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                    setTimeout(() => playTone(freq), i * 100);
+                });
+            } catch (_) {}
+        }
+
+        const chimeBtn = document.getElementById("chimeBtn");
+        chimeBtn.addEventListener("click", () => {
+            if (!chimePlaying) {
                 try {
-                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                    if (!audioCtx) audioCtx = new AudioContextClass();
-                    if (audioCtx.state === 'suspended') audioCtx.resume();
-
-                    isChimePlaying = true;
-                    chimeIcon.textContent = '🔊';
-                    chimeLabel.textContent = 'Stop Chime';
-                    chimeBtn.classList.add('bg-red-500/60');
-
-                    playBellNote(chimeNotes[noteStep % chimeNotes.length]);
-                    noteStep++;
-                    chimeInterval = setInterval(() => {
-                        playBellNote(chimeNotes[noteStep % chimeNotes.length]);
-                        noteStep++;
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    if (!audioCtx) audioCtx = new AudioCtx();
+                    if (audioCtx.state === "suspended") audioCtx.resume();
+                    chimePlaying = true;
+                    chimeBtn.classList.add("active");
+                    document.getElementById("chimeIcon").textContent = "🔊";
+                    document.getElementById("chimeLabel").textContent = "Stop";
+                    playTone(chimeNotes[chimeStep++ % chimeNotes.length]);
+                    chimeTimer = setInterval(() => {
+                        playTone(chimeNotes[chimeStep++ % chimeNotes.length]);
                     }, 420);
-                } catch (err) {
-                    console.error('Web Audio not supported:', err);
-                }
+                } catch (_) {}
             } else {
-                isChimePlaying = false;
-                clearInterval(chimeInterval);
-                chimeIcon.textContent = '🔔';
-                chimeLabel.textContent = 'Play Chime';
-                chimeBtn.classList.remove('bg-red-500/60');
+                chimePlaying = false;
+                clearInterval(chimeTimer);
+                chimeBtn.classList.remove("active");
+                document.getElementById("chimeIcon").textContent = "🔔";
+                document.getElementById("chimeLabel").textContent = "Chime";
             }
         });
 
-        /* -------------------------------------------------------
-           8. INITIALIZE ANIMATIONS ON WINDOW LOAD
-        ------------------------------------------------------- */
-        window.addEventListener('resize', () => {
+        /* =========================================================
+           9. INITIALIZE ON WINDOW LOAD
+        ========================================================== */
+        window.addEventListener("resize", () => {
+            buildFairyLights();
             resizeCanvases();
-            initSnowflakes();
+            initSnow();
         });
 
         window.onload = function () {
+            buildFairyLights();
             resizeCanvases();
-            initSnowflakes();
+            initSnow();
             animateSnow();
             animateConfetti();
+            renderGiftCards();
         };
     </script>
 </body>
